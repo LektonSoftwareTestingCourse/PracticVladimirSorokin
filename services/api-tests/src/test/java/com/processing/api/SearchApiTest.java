@@ -4,6 +4,7 @@ import com.processing.api.support.Api;
 import com.processing.api.support.ApiTest;
 import com.processing.api.support.Data;
 import io.restassured.response.Response;
+import io.restassured.specification.RequestSpecification;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -70,8 +71,11 @@ class SearchApiTest extends ApiTest {
     @CsvSource({"limit,0", "limit,-1", "limit,501", "offset,-1", "status,LOST", "dateFrom,yesterday",
             "dateTo,2026-99-99"})
     void shouldRejectInvalidSearchParameter(String field, String value) {
-        // Given / When
-        Response response = gateway().queryParam(field, value).get("/api/transactions/search");
+        // Given
+        RequestSpecification request = gateway().queryParam(field, value);
+
+        // When
+        Response response = request.get("/api/transactions/search");
 
         // Then
         response.then().statusCode(400).body("serviceName", equalTo("transaction-logger"),
@@ -80,9 +84,11 @@ class SearchApiTest extends ApiTest {
 
     @Test
     void shouldRejectReversedSearchDates() {
-        // Given / When
-        Response response = gateway().queryParam("dateFrom", "2026-11-21").queryParam("dateTo", "2026-11-20")
-                .get("/api/transactions/search");
+        // Given
+        RequestSpecification request = gateway().queryParam("dateFrom", "2026-11-21").queryParam("dateTo", "2026-11-20");
+
+        // When
+        Response response = request.get("/api/transactions/search");
 
         // Then
         response.then().statusCode(400).body("serviceName", equalTo("transaction-logger"), "message", notNullValue());
@@ -90,8 +96,11 @@ class SearchApiTest extends ApiTest {
 
     @Test
     void shouldReturnEmptyPageForUnknownPan() {
-        // Given / When
-        Response response = gateway().queryParam("pan", Data.missingPan()).get("/api/transactions/search");
+        // Given
+        RequestSpecification request = gateway().queryParam("pan", Data.missingPan());
+
+        // When
+        Response response = request.get("/api/transactions/search");
 
         // Then
         response.then().statusCode(200).body("total", equalTo(0), "transactions", hasSize(0));
@@ -121,7 +130,8 @@ class SearchApiTest extends ApiTest {
                 .then().statusCode(201).body("status", equalTo("stored"));
 
         // When
-        Response response = gateway().accept("text/csv").queryParam("pan", pan).get("/api/transactions/export");
+        Response response = gateway().accept("text/csv").queryParam("pan", pan).queryParam("limit", 1)
+                .queryParam("offset", 1).get("/api/transactions/export");
 
         // Then
         response.then().statusCode(200).contentType(containsString("text/csv"))
@@ -136,8 +146,11 @@ class SearchApiTest extends ApiTest {
 
     @Test
     void shouldValidateExportFilter() {
-        // Given / When
-        Response response = gateway().queryParam("limit", 0).get("/api/transactions/export");
+        // Given
+        RequestSpecification request = gateway().queryParam("limit", 0);
+
+        // When
+        Response response = request.get("/api/transactions/export");
 
         // Then
         response.then().statusCode(400).body("serviceName", equalTo("transaction-logger"), "message", containsString("limit"));
@@ -145,8 +158,11 @@ class SearchApiTest extends ApiTest {
 
     @Test
     void shouldExposeDashboardCounters() {
-        // Given / When
-        Response response = gateway().get("/api/dashboard/stats");
+        // Given
+        RequestSpecification request = gateway();
+
+        // When
+        Response response = request.get("/api/dashboard/stats");
 
         // Then
         response.then().statusCode(200).body("totalTransactions", greaterThanOrEqualTo(0),
@@ -192,9 +208,12 @@ class SearchApiTest extends ApiTest {
 
     @Test
     void shouldRejectReversedChartDates() {
-        // Given / When
-        Response response = gateway().queryParam("from", "2026-11-21T00:00:00Z")
-                .queryParam("to", "2026-11-20T00:00:00Z").get("/api/dashboard/charts");
+        // Given
+        RequestSpecification request = gateway().queryParam("from", "2026-11-21T00:00:00Z")
+                .queryParam("to", "2026-11-20T00:00:00Z");
+
+        // When
+        Response response = request.get("/api/dashboard/charts");
 
         // Then: ChartsFilter / ValidDateRange; пустое сообщение обработчика зафиксировано в D-04.
         response.then().statusCode(400).body("serviceName", equalTo("transaction-logger"),
@@ -203,9 +222,12 @@ class SearchApiTest extends ApiTest {
 
     @Test
     void shouldReturnEmptyChartForEqualDates() {
-        // Given / When: диапазон [from,to) пуст при равных границах.
-        Response response = gateway().queryParam("from", "2026-11-20T00:00:00Z")
-                .queryParam("to", "2026-11-20T00:00:00Z").get("/api/dashboard/charts");
+        // Given: диапазон [from,to) пуст при равных границах.
+        RequestSpecification request = gateway().queryParam("from", "2026-11-20T00:00:00Z")
+                .queryParam("to", "2026-11-20T00:00:00Z");
+
+        // When
+        Response response = request.get("/api/dashboard/charts");
 
         // Then
         response.then().statusCode(200).body("size()", equalTo(0));
@@ -214,8 +236,11 @@ class SearchApiTest extends ApiTest {
     @ParameterizedTest
     @ValueSource(ints = {-1, 0, 501})
     void shouldValidateRecentLimit(int limit) {
-        // Given / When
-        Response response = gateway().queryParam("limit", limit).get("/api/dashboard/recent");
+        // Given
+        RequestSpecification request = gateway().queryParam("limit", limit);
+
+        // When
+        Response response = request.get("/api/dashboard/recent");
 
         // Then
         response.then().statusCode(400).body("serviceName", equalTo("transaction-logger"), "message", containsString("limit"));
@@ -266,8 +291,11 @@ class SearchApiTest extends ApiTest {
     @ParameterizedTest
     @CsvSource({"granularity,minute", "from,not-a-date", "to,not-a-date"})
     void shouldRejectInvalidChartParameter(String field, String value) {
-        // Given / When
-        Response response = gateway().queryParam(field, value).get("/api/dashboard/charts");
+        // Given
+        RequestSpecification request = gateway().queryParam(field, value);
+
+        // When
+        Response response = request.get("/api/dashboard/charts");
 
         // Then
         response.then().statusCode(400).body("serviceName", equalTo("transaction-logger"), "message", containsString(field));

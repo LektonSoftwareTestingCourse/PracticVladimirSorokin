@@ -5,6 +5,7 @@ import com.processing.api.support.ApiTest;
 import com.processing.api.support.Data;
 import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
+import org.awaitility.core.ConditionFactory;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -14,6 +15,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import java.time.Duration;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.Supplier;
 import java.util.stream.Stream;
 
 import static io.restassured.RestAssured.given;
@@ -52,9 +54,14 @@ class DatabaseFailureApiTest extends ApiTest {
     @ParameterizedTest(name = "{index}: {1}")
     @MethodSource("readEndpoints")
     void shouldReturn503WhenReadingWithoutDatabase(RequestSpecification specification, String path) {
-        // Given / When / Then: ждём пробного окна circuit breaker, чтобы получить именно ответ Logger.
-        await().atMost(Duration.ofSeconds(20)).pollInterval(Duration.ofMillis(250)).untilAsserted(() ->
-                databaseError(given().spec(specification).get(path)));
+        // Given: ждём пробного окна circuit breaker, чтобы получить именно ответ Logger.
+        ConditionFactory observation = await().atMost(Duration.ofSeconds(20)).pollInterval(Duration.ofMillis(250));
+
+        // When
+        Supplier<Response> query = () -> given().spec(specification).get(path);
+
+        // Then
+        observation.untilAsserted(() -> databaseError(query.get()));
     }
 
     @Test

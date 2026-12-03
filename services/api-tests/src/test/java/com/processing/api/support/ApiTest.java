@@ -11,6 +11,25 @@ import static org.awaitility.Awaitility.await;
 import static org.hamcrest.Matchers.equalTo;
 
 public abstract class ApiTest {
+    protected String ownBin() {
+        return ownBin("ISS001");
+    }
+
+    protected String ownBin(String issuerId) {
+        for (int attempt = 0; attempt < 20; attempt++) {
+            String bin = "2" + String.format("%05d",
+                    Math.floorMod(java.util.UUID.randomUUID().getLeastSignificantBits(), 100000));
+            Response response = given().spec(Api.CARDS).body(Map.of("bin", bin, "issuerId", issuerId))
+                    .post("/api/bins");
+            if (response.statusCode() == 201) {
+                response.then().body("bin", equalTo(bin));
+                return bin;
+            }
+            response.then().statusCode(409).body("error", equalTo("BinAlreadyExistException"));
+        }
+        throw new AssertionError("Could not allocate a unique BIN");
+    }
+
     protected Response createCard() {
         return createCard(Data.card());
     }

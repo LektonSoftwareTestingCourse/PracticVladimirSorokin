@@ -6,22 +6,23 @@ Hamcrest 2.2, Awaitility 4.2.2, Jackson и JSON Schema Validator.
 
 ## 1. Покрытие
 
-Перечень сверялся с [API-спецификацией](../api-spec.md), контроллерами сервисов и
+Перечень сверялся с [API-спецификацией](../api-spec.md), [OpenAPI](../api/openapi.yaml), контроллерами сервисов и
 [маршрутами Gateway](../../services/gateway/src/main/resources/application.yml).
 Число в таблице — сценарии основного набора, включая строки параметризации.
+HTTP-коды включают отдельные контрактные проверки; для двух отсутствующих endpoint это указано явно.
 HTTP 503 Logger дополнительно проверяется отдельной аварийной группой через прямой API и Gateway.
 Остановка симулятора проверяется внутри сценария его запуска.
 
 | Эндпоинт | Проверяемые HTTP-коды | Сценарии | Где проверяется |
 |---|---|---:|---|
 | `GET /health` | 200, 503 | 2 | GatewayApiTest, FaultApiTest |
-| `POST /api/cards` | 201, 400, 404 | 25 | CardsApiTest |
+| `POST /api/cards` | 201, 400, 404, 500 | 25 | CardsApiTest, ContractDefectsTest |
 | `GET /api/cards/{pan}` | 200, 400, 404 | 6 | CardsApiTest |
-| `GET /api/cards` | 200, 400, 413 | 26 | CardFiltersApiTest |
+| `GET /api/cards` | 200, 400, 413, 500 | 29 | CardFiltersApiTest, ContractDefectsTest |
 | `PATCH /api/cards/{pan}` | 200, 400, 404 | 12 | CardsApiTest |
 | `DELETE /api/cards/{pan}` | 204, 400, 404 | 6 | CardsApiTest |
 | `POST /api/cards/generate` | 201, 400, 404 | 12 | CardsApiTest |
-| `POST /api/cards/bulk-update` | 200, 400 | 9 | CardsApiTest, CardFiltersApiTest |
+| `POST /api/cards/bulk-update` | 200, 400 | 12 | CardsApiTest, CardFiltersApiTest |
 | `POST /api/cards/{pan}/reserve` | 200, 400, 402, 404, 409 | 15 | ReservationApiTest |
 | `POST /api/cards/{pan}/rollback` | 200, 400, 404, 409 | 24 | ReservationApiTest |
 | `POST /api/transactions` | 200, 400, 429, 500, 503 | 67 | GatewayApiTest, AuthorizationApiTest, FaultApiTest |
@@ -32,21 +33,25 @@ HTTP 503 Logger дополнительно проверяется отдельн
 | `GET /api/dashboard/recent` | 200, 400, 503 | 5 | SearchApiTest, DatabaseFailureApiTest |
 | `GET /api/dashboard/charts` | 200, 400, 503 | 7 | SearchApiTest, DatabaseFailureApiTest |
 | `POST /api/simulator/terminal/run` | 200, 400, 422, 502, 503 | 14 | SimulatorApiTest, FaultApiTest |
-| `POST /api/simulator/terminal/start-continuous` | 200, 400, 422 | 5 | SimulatorApiTest |
+| `POST /api/simulator/terminal/start-continuous` | 200, 400, 422, 502, 503 | 7 | SimulatorApiTest, FaultApiTest |
 | `POST /api/simulator/terminal/stop` | 200 | 1 совместный | SimulatorApiTest |
+| `POST /api/simulator/terminal/start` | 202 по OpenAPI; фактически 500 | 1 контрактная | ContractDefectsTest, D-15 |
+| `GET /api/simulator/terminal/status` | 200 по OpenAPI; фактически 500 | 1 контрактная | ContractDefectsTest, D-15 |
 | `POST /api/simulator/merchant/run` | 200, 400, 404, 502 | 13 | SimulatorApiTest, FaultApiTest |
-| `POST /api/simulator/merchant/fee` | 200, 400, 404 | 5 и успешные прогоны мерчанта | SimulatorApiTest |
+| `POST /api/simulator/merchant/fee` | 200, 400, 404 | 11 и успешные прогоны мерчанта | SimulatorApiTest |
 | `GET /api/simulator/merchants` | 200 напрямую; 404 через Gateway | 1 | SimulatorApiTest |
 | `POST /api/internal/route` | 200, 400 | 3 | AuthorizationApiTest, FaultApiTest |
-| `POST /api/internal/authorize` | 200, 400, 403, 404, 422, 503 | 67 | AuthorizationApiTest, AuthorizationValidationApiTest, FaultApiTest |
+| `POST /api/internal/authorize` | 200, 400, 403, 404, 422, 500, 503 | 67 | AuthorizationApiTest, AuthorizationValidationApiTest, FaultApiTest, ContractDefectsTest |
 | `POST /api/internal/rollback` | 200, 400, 404, 409, 503 | 20 | ReservationApiTest, AuthorizationValidationApiTest, FaultApiTest |
 | `POST /api/internal/log` | 201, 200, 400, 409, 503 | 84 | LoggerApiTest, DatabaseFailureApiTest |
 | `GET /api/internal/log` | 405 | 1 | LoggerApiTest |
 | `GET /api/bin/{bin}` | 200, 400, 404, 500 | 14 | BinLookupApiTest |
 
-В спецификации отсутствуют список карт, PATCH/DELETE, reserve/rollback, bulk-update,
+В кратком `docs/api-spec.md` отсутствуют список карт, PATCH/DELETE, reserve/rollback, bulk-update,
 CSV, charts и непрерывный режим терминала. Они включены по контроллерам и маршрутам.
 Публичный список мерчантов имеет отдельное расхождение маршрута, описанное ниже.
+Два асинхронных endpoint терминала из OpenAPI не реализованы в контроллере;
+они проверяются отдельно от существующего `/start-continuous`.
 `/api/bins` CMS используется для подготовки собственных BIN через HTTP.
 Dashboard в этой работе проверяется по HTTP-эндпоинтам Transaction Logger.
 
@@ -83,11 +88,11 @@ Dashboard в этой работе проверяется по HTTP-эндпои
 | Gateway | null/пустой/нечитаемый JSON; обязательные поля; PAN 15/16/17 и буквы; amount -1/0; длина валюты и MCC; MTI | GatewayApiTest |
 | Authorization | null и blank; точные длины ±1; отрицательная сумма; отдельно ограничения PAN/RRN/amount для rollback | AuthorizationValidationApiTest |
 | Создание карты | BIN 5/6/7 и буквы; имя с допустимыми знаками, lowercase, кириллицей и цифрами; валюта 2/3/4 и буквы; отрицательные лимиты, нулевые значения и равенство лимитов, нулевой баланс | CardsApiTest |
-| PATCH, generate, bulk | Отрицательные, нулевые, равные и несогласованные лимиты; count -1/0/1/2/10000/10001; null/пустой/невалидный список BIN; статус и элементы списков bulk | CardsApiTest |
+| PATCH, generate, bulk | Отрицательные, нулевые, равные и несогласованные лимиты; count -1/0/1/2/10000/10001; null/пустой/невалидный список BIN; статус и элементы списков bulk, PAN 15/16/17 и BIN 5/6/7 | CardsApiTest |
 | Reserve/rollback | Сумма -1/0, обязательность и формат RRN/PAN, PAN 15/16/17 в пути, пропущенные поля rollback, повторный резерв/возврат, нехватка денег | ReservationApiTest |
 | Logger | Обязательность, blank, длины, числовые форматы, UUID и enum; нули, отрицательные значения и допустимые верхние длины | LoggerApiTest |
-| Фильтры | Параметры CMS и поиска; limit/offset; issuerId длиной 0/1/10/11; неизвестный enum, даты, пустая выборка; обратный диапазон и равные границы charts | CardFiltersApiTest, SearchApiTest |
-| Симуляторы | count/tps -1/0/1, отсутствующий и неизвестный сценарий/тип; поля поиска комиссии | SimulatorApiTest |
+| Фильтры | Параметры CMS и поиска; limit/offset, включая границу int; issuerId длиной 0/1/10/11; неизвестный enum, даты, пустая выборка; равенство сохранённой createdAt и границ CMS, обратный диапазон; границы charts | CardFiltersApiTest, SearchApiTest, ContractDefectsTest |
+| Симуляторы | count/tps -1/0/1, отсутствующий и неизвестный сценарий/тип; null, пустые и пробельные строки поиска комиссии | SimulatorApiTest |
 
 Невалидные поля меняются по одному. Для ошибок проверяются тело, источник и правило,
 когда обработчик его возвращает. Отсутствие подробностей ошибки Authorization и имени поля в части ошибок CMS
@@ -113,6 +118,10 @@ Dashboard в этой работе проверяется по HTTP-эндпои
 | D-11 | Публичный GET merchants, SimulationController | Напрямую 200; маршрут Gateway `/merchant/**` не совпадает с `/merchants` | Отсутствующий маршрут |
 | D-12 | Числовые STAN/processingCode/currencyCode и enum terminalType, API-спецификация | Часть значений с буквами или UNKNOWN проходит авторизацию | Недостающая валидация |
 | D-13 | Недоступная БД Logger — 503 с retryAfterMs=1000, GlobalExceptionHandler | До исправления CannotCreateTransactionException попадал в общий обработчик 500; теперь включён в обработчик недоступной БД | Исправлена обработка отказа БД |
+| D-14 | Reversal возвращает сумму в баланс и снимает её из limit_usage, ТЗ Authorization, раздел reversal | Баланс восстанавливается, usage остаётся: после отката повторная сумма получает 61 вместо 00. Проверены дневной лимит и месячный на другом дне | Неполная компенсация |
+| D-15 | OpenAPI объявляет POST terminal/start с 202 и GET terminal/status с 200 | Контроллеры отсутствуют; оба запроса через Gateway возвращают 500 от terminal-simulator | Отсутствующие endpoint и неверная обработка неизвестного пути |
+| D-16 | offset в CardController — неотрицательный Long | Значения 2147483648 и Long.MAX_VALUE превращаются в отрицательный int в репозитории и дают 500; Integer.MAX_VALUE проходит | Переполнение при пагинации |
+| D-17 | ТЗ Authorization задаёт строгий порядок: лимиты перед балансом | При сумме 1001, балансе 1000 и дневном лимите 500 возвращается 51, хотя первым должен сработать лимит с 61 | Иной приоритет бизнес-отказов |
 
 Обычный набор отдельно проверяет реализованное поведение с этими известными
 расхождениями. В частности, формат срока YYYY-MM указан явно, а идемпотентность
@@ -122,7 +131,7 @@ Dashboard в этой работе проверяется по HTTP-эндпои
 
 ## 5. Обоснование достаточности
 
-Основной набор содержит 481 сценарий. Разбиения взяты из DTO, валидаторов и обработчиков
+Основной набор содержит 495 сценариев. Разбиения взяты из DTO, валидаторов и обработчиков
 ошибок; финансовые границы проверяются на отдельных картах. Для поиска используются
 два заранее записанных сообщения с разными статусами и реквизитами.
 
@@ -132,6 +141,9 @@ Dashboard в этой работе проверяется по HTTP-эндпои
 CSV проверяется по числу строк и PAN каждой строки с посторонней записью в хранилище.
 Charts проверяет разные часовые/дневные корзины, исключение записи на верхней границе,
 обратный диапазон и равенство границ. Recent проверяет созданные id в начале выдачи и сортировку всего ответа по createdAt DESC.
+В CMS дата после сохранения читается через API, затем проверяется точное равенство
+границам фильтра. Экспорт CSV возвращает обе свои записи даже при limit=1 и offset=1,
+поскольку по контракту экспорта пагинация игнорируется.
 
 Для асинхронной доставки используется Awaitility: появление записи — до 10 секунд,
 опрос раз в 100 мс. После отказа публикации и восстановления брокера сначала проходит
@@ -140,11 +152,15 @@ Charts проверяет разные часовые/дневные корзи�
 каждая попытка использует новую карту, затем отдельно ожидается её доставка в журнал.
 Исходный неудачный платёж повторно не отправляется. SQL-запросов и чтения очередей в тестах нет.
 
-Ограничения: недетерминированная коллизия генерируемого PAN и исчерпание повторов
-создания карты не воспроизводятся. Все варианты внутренних 500, нагрузка, WebSocket,
-UI и проверка протоколов PostgreSQL/RabbitMQ требуют отдельных прогонов.
-Баланс после отката проверяется через HTTP; компенсация usage
-не доказана этим набором. Административные Actuator/Swagger-эндпоинты вне матрицы.
+Коллизия PAN и исчерпание повторов проверены в
+[CardCreationRetryTest](../../services/card-management/src/test/java/com/processing/cardmanagement/services/CardCreationRetryTest.java)
+с настоящим алгоритмом повторов. В HTTP-запросе создания нельзя задать PAN,
+поэтому случайное совпадение не используется как условие API-теста.
+API-спецификация обещает 409 при коллизии; по коду исчерпание повторов преобразуется
+в 400 OutOfRetriesException. Этот внутренний путь не воспроизведён через HTTP.
+Компенсация usage проверена повторной авторизацией после отката и выявила D-14.
+Нагрузка, WebSocket, UI, протоколы PostgreSQL/RabbitMQ и административные
+Actuator/Swagger-эндпоинты вне области этой проверки REST-контрактов.
 
 Стенд использует девять Java-сервисов, два PostgreSQL и RabbitMQ, порты привязаны
 к localhost. Logger разрешает десериализацию сообщений своего изолированного брокера;
@@ -157,7 +173,7 @@ Logger использует отдельный PostgreSQL с сохраняем�
 (чтение также через Gateway). После восстановления проверяются прежняя запись и новая запись.
 Сами тесты не обращаются к SQL. Полный набор состоит из 13 проверок подготовки, отказа и восстановления.
 
-`known-contract-failures.json` хранит рассмотренные имена и причины 19 контрактных падений.
+`known-contract-failures.json` хранит рассмотренные имена и причины 26 контрактных падений.
 Скрипт сверяет состав группы и текст каждого assertion. Новый отказ, техническая ошибка,
 пропуск или неожиданное прохождение известного дефекта завершают запуск с ошибкой.
 
@@ -176,25 +192,23 @@ Logger использует отдельный PostgreSQL с сохраняем�
 Результаты полного локального прогона и намеренных поломок сохраняются в
 `services/api-tests/target/evidence/summary.json`; итоговая сводка —
 [`evidence/local-checks.json`](evidence/local-checks.json).
-Финальный локальный результат:
+Полный локальный прогон 3 декабря 2026 года:
 
 | Набор | Результат |
 |---|---|
-| Три основных прогона | 481 / 481 / 481, без failures/errors/skipped |
+| Три основных прогона | 495 / 495 / 495, без failures/errors/skipped |
 | Отказ публикации и проверка после восстановления | 2 проверки прошли |
 | Отключение БД Logger и восстановление | 13 проверок прошли: подготовка, 11 ответов 503, прежние данные и новая запись после восстановления |
 | Намеренные поломки | Все 3 обнаружены assertions, без технических errors |
 | Идемпотентность после восстановления Logger | Тот же тест прошёл |
-| Проверки дефектов исходного контракта | 19 failures, 0 errors; соответствуют D-01…D-12 и проверяются по именам и причинам |
+| Проверки дефектов исходного контракта | 26 failures, 0 errors; соответствуют D-01…D-12 и D-14…D-17, проверяются по именам и причинам |
 | Контроль списка известных дефектов | Изменённая причина падения и неожиданное прохождение отклонены |
 | Checkstyle | Без нарушений |
 
-CI Pipeline на GitHub прошёл для коммита fa85cea:
-[прогон 44684649523](https://github.com/LektonSoftwareTestingCourse/PracticVladimirSorokin/actions/runs/44684649523).
-Первый [API-прогон 44684649630](https://github.com/LektonSoftwareTestingCourse/PracticVladimirSorokin/actions/runs/44684649630)
-остановился на контрольной оплате сразу после включения RabbitMQ: вернулся 96 вместо 00.
-Восстановление теперь проверяется ограниченным ожиданием всей цепочки, а готовность
-брокера — доступностью портов. Исправленный API-прогон нужно повторить на GitHub после публикации.
+Для коммита 9948f9d на GitHub прошли
+[CI Pipeline](https://github.com/LektonSoftwareTestingCourse/PracticVladimirSorokin/actions/runs/45903881660)
+и [Practice 5 API tests](https://github.com/LektonSoftwareTestingCourse/PracticVladimirSorokin/actions/runs/45903881612).
+Дополненный набор проверен локально; новый удалённый прогон нужен после публикации изменений.
 
 До исправления D-13 аварийная группа дала 11 assertion failures без errors.
 Причина отказа записи — HTTP 500 вместо 503; в логах — CannotCreateTransactionException.

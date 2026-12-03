@@ -3,6 +3,7 @@ package com.processing.api;
 import com.processing.api.support.ApiTest;
 import com.processing.api.support.Data;
 import io.restassured.response.Response;
+import org.awaitility.core.ConditionFactory;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -47,11 +48,14 @@ class BrokerFailureApiTest extends ApiTest {
             approvedCanary.set(canary);
         });
         Map<String, Object> canary = approvedCanary.get();
-        awaitLogged((String) canary.get("pan"), (String) canary.get("stan"));
 
-        // When / Then: всё десятисекундное окно поиска должно оставаться пустым.
-        await().during(Duration.ofSeconds(10)).atMost(Duration.ofSeconds(12)).pollInterval(Duration.ofMillis(100))
-                .untilAsserted(() -> gateway().queryParam("pan", pan).get("/api/transactions/search")
+        // When: контрольный платёж подтверждает доставку после восстановления брокера.
+        awaitLogged((String) canary.get("pan"), (String) canary.get("stan"));
+        ConditionFactory observation = await().during(Duration.ofSeconds(10)).atMost(Duration.ofSeconds(12))
+                .pollInterval(Duration.ofMillis(100));
+
+        // Then: всё десятисекундное окно поиска должно оставаться пустым.
+        observation.untilAsserted(() -> gateway().queryParam("pan", pan).get("/api/transactions/search")
                         .then().statusCode(200).body("total", equalTo(0), "transactions", hasSize(0)));
         balance(pan, 1000);
     }

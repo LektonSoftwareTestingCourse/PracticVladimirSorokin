@@ -4,6 +4,7 @@ import com.processing.api.support.Api;
 import com.processing.api.support.ApiTest;
 import com.processing.api.support.Data;
 import io.restassured.response.Response;
+import io.restassured.specification.RequestSpecification;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -109,8 +110,11 @@ class LoggerApiTest extends ApiTest {
     @ParameterizedTest
     @ValueSource(strings = {"{", "{\"id\":\"not-a-uuid\"}", "{\"status\":\"LOST\"}", "null"})
     void shouldRejectUnreadableMessage(String body) {
-        // Given / When
-        Response response = given().spec(Api.LOGGER).body(body).post("/api/internal/log");
+        // Given
+        RequestSpecification request = given().spec(Api.LOGGER).body(body);
+
+        // When
+        Response response = request.post("/api/internal/log");
 
         // Then
         response.then().statusCode(400).body("serviceName", equalTo("transaction-logger"),
@@ -119,8 +123,11 @@ class LoggerApiTest extends ApiTest {
 
     @Test
     void shouldReturn405ForGetOnWriteEndpoint() {
-        // Given / When
-        Response response = given().spec(Api.LOGGER).get("/api/internal/log");
+        // Given
+        RequestSpecification request = given().spec(Api.LOGGER);
+
+        // When
+        Response response = request.get("/api/internal/log");
 
         // Then
         response.then().statusCode(405).body("serviceName", equalTo("transaction-logger"),

@@ -4,6 +4,7 @@ import com.processing.api.support.Api;
 import com.processing.api.support.ApiTest;
 import com.processing.api.support.Data;
 import io.restassured.response.Response;
+import io.restassured.specification.RequestSpecification;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -75,10 +76,14 @@ class SimulatorApiTest extends ApiTest {
         Map<String, Object> request = Map.of("tps", 1, "transactionType", "NORMAL");
         gateway().post("/api/simulator/terminal/stop").then().statusCode(200).body(equalTo(""));
 
-        // When / Then
         try {
-            gateway().body(request).post("/api/simulator/terminal/start-continuous").then().statusCode(200).body(equalTo(""));
-            gateway().body(request).post("/api/simulator/terminal/start-continuous").then().statusCode(422)
+            // When
+            Response first = gateway().body(request).post("/api/simulator/terminal/start-continuous");
+            Response repeated = gateway().body(request).post("/api/simulator/terminal/start-continuous");
+
+            // Then
+            first.then().statusCode(200).body(equalTo(""));
+            repeated.then().statusCode(422)
                     .body("serviceName", equalTo("terminal-simulator"), "message", containsString("already running"));
         } finally {
             gateway().post("/api/simulator/terminal/stop").then().statusCode(200).body(equalTo(""));
@@ -88,9 +93,11 @@ class SimulatorApiTest extends ApiTest {
     @ParameterizedTest
     @MethodSource("invalidContinuousFields")
     void shouldValidateContinuousRequest(String field, Object value) {
-        // Given / When
-        Response response = gateway().body(Data.changed(Map.of("tps", 1, "transactionType", "NORMAL"), field, value))
-                .post("/api/simulator/terminal/start-continuous");
+        // Given
+        RequestSpecification request = gateway().body(Data.changed(Map.of("tps", 1, "transactionType", "NORMAL"), field, value));
+
+        // When
+        Response response = request.post("/api/simulator/terminal/start-continuous");
 
         // Then
         response.then().statusCode(400).body("serviceName", equalTo("terminal-simulator"),
@@ -126,9 +133,12 @@ class SimulatorApiTest extends ApiTest {
     @ParameterizedTest
     @MethodSource("invalidMerchantFields")
     void shouldRejectInvalidMerchantRunField(String field, Object value) {
-        // Given / When
-        Response response = gateway().body(Data.changed(Map.of("count", 1, "scenario", "grocery", "tps", 1), field, value))
-                .post("/api/simulator/merchant/run");
+        // Given
+        RequestSpecification request = gateway()
+                .body(Data.changed(Map.of("count", 1, "scenario", "grocery", "tps", 1), field, value));
+
+        // When
+        Response response = request.post("/api/simulator/merchant/run");
 
         // Then
         response.then().statusCode(400).body("serviceName", equalTo("Merchant acquirer simulator"),
@@ -151,8 +161,11 @@ class SimulatorApiTest extends ApiTest {
 
     @Test
     void shouldReturnMerchantsDirectlyAndExposeMissingGatewayRoute() {
-        // Given / When
-        Response response = given().spec(Api.MERCHANT).get("/api/simulator/merchants");
+        // Given
+        RequestSpecification request = given().spec(Api.MERCHANT);
+
+        // When
+        Response response = request.get("/api/simulator/merchants");
 
         // Then
         response.then().statusCode(200).body("size()", greaterThanOrEqualTo(1), "[0].mcc", notNullValue());
@@ -176,13 +189,35 @@ class SimulatorApiTest extends ApiTest {
     @ParameterizedTest
     @ValueSource(strings = {"pan", "stan", "terminalId", "transmissionDateTime"})
     void shouldValidateFeeRequiredFields(String field) {
-        // Given / When
-        Response response = gateway().body(Data.changed(Data.payment(Data.missingPan()), field, null))
-                .post("/api/simulator/merchant/fee");
+        // Given
+        RequestSpecification request = gateway().body(Data.changed(Data.payment(Data.missingPan()), field, null));
+
+        // When
+        Response response = request.post("/api/simulator/merchant/fee");
 
         // Then
         response.then().statusCode(400).body("serviceName", equalTo("Merchant acquirer simulator"),
                 "message", containsString(field));
+    }
+
+    @ParameterizedTest
+    @MethodSource("blankFeeFields")
+    void shouldRejectBlankFeeField(String field, String value) {
+        // Given: AcquirerFeeRequest, @NotBlank отдельно от отсутствующего значения.
+        Map<String, Object> request = Data.changed(Data.payment(Data.missingPan()), field, value);
+
+        // When
+        Response response = gateway().body(request).post("/api/simulator/merchant/fee");
+
+        // Then
+        response.then().statusCode(400).body("serviceName", equalTo("Merchant acquirer simulator"),
+                "error", equalTo("Invalid request"), "message", containsString(field),
+                "message", containsString("must not be blank"));
+    }
+
+    static Stream<Arguments> blankFeeFields() {
+        return Stream.of("pan", "stan", "terminalId")
+                .flatMap(field -> Stream.of("", " ").map(value -> Arguments.of(field, value)));
     }
 
     private static Map<String, Object> cardsRule(String path, Map<String, Object> card) {

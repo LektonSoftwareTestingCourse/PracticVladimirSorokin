@@ -4,6 +4,7 @@ import com.processing.api.support.Api;
 import com.processing.api.support.ApiTest;
 import com.processing.api.support.Data;
 import io.restassured.response.Response;
+import io.restassured.specification.RequestSpecification;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -43,8 +44,11 @@ class GatewayApiTest extends ApiTest {
 
     @Test
     void shouldReportGatewayAndDependenciesHealthy() {
-        // Given / When
-        Response response = gateway().when().get("/health");
+        // Given
+        RequestSpecification request = gateway();
+
+        // When
+        Response response = request.get("/health");
 
         // Then
         response.then().statusCode(200).contentType("application/json")
@@ -53,8 +57,11 @@ class GatewayApiTest extends ApiTest {
 
     @Test
     void shouldRejectJsonNullBody() {
-        // Given / When
-        Response response = gateway().body("null").when().post("/api/transactions");
+        // Given
+        RequestSpecification request = gateway().body("null");
+
+        // When
+        Response response = request.post("/api/transactions");
 
         // Then: свойство меняется только в проверке намеренной поломки.
         response.then().statusCode(Integer.getInteger("probe.gatewayStatus", 400))
@@ -65,8 +72,11 @@ class GatewayApiTest extends ApiTest {
     @ParameterizedTest
     @ValueSource(strings = {"", "{", "[]", "{\"amount\":\"abc\"}", "{\"transmissionDateTime\":\"yesterday\"}"})
     void shouldIdentifyUnreadableBody(String body) {
-        // Given / When
-        Response response = gateway().body(body).when().post("/api/transactions");
+        // Given
+        RequestSpecification request = gateway().body(body);
+
+        // When
+        Response response = request.post("/api/transactions");
 
         // Then
         response.then().statusCode(400).body("serviceName", equalTo("gateway"), "error", equalTo("VALIDATION_ERROR"),
@@ -105,8 +115,11 @@ class GatewayApiTest extends ApiTest {
 
     @Test
     void shouldReturn404ForUnknownTransactionPath() {
-        // Given / When
-        Response response = gateway().when().get("/api/transactions/unknown-" + Data.rrn());
+        // Given
+        RequestSpecification request = gateway();
+
+        // When
+        Response response = request.get("/api/transactions/unknown-" + Data.rrn());
 
         // Then
         response.then().statusCode(404).body("serviceName", equalTo("transaction-logger"), "error", equalTo("Not found"));

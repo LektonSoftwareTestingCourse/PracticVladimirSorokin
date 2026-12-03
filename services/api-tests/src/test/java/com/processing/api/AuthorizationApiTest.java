@@ -94,8 +94,8 @@ class AuthorizationApiTest extends ApiTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"99,00,APPROVED,1", "100,00,APPROVED,0", "101,51,DECLINED,100"})
-    void shouldCheckAvailableBalanceBoundary(int amount, String code, String status, int expectedBalance) {
+    @CsvSource({"99,00,APPROVED,1,", "100,00,APPROVED,0,", "101,51,DECLINED,100,INSUFFICIENT_FUNDS"})
+    void shouldCheckAvailableBalanceBoundary(int amount, String code, String status, int expectedBalance, String reason) {
         // Given
         String pan = createCard(Data.changed(Data.card(), "initialBalance", 100)).path("pan");
 
@@ -103,7 +103,8 @@ class AuthorizationApiTest extends ApiTest {
         Response response = gateway().body(Data.changed(Data.payment(pan), "amount", amount)).post("/api/transactions");
 
         // Then
-        response.then().statusCode(200).body("responseCode", equalTo(code), "status", equalTo(status));
+        response.then().statusCode(200).body("responseCode", equalTo(code), "status", equalTo(status),
+                "declineReason", equalTo(reason));
         balance(pan, expectedBalance);
     }
 

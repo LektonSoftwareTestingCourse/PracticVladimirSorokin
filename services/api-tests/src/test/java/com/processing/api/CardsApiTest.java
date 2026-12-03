@@ -4,6 +4,7 @@ import com.processing.api.support.Api;
 import com.processing.api.support.ApiTest;
 import com.processing.api.support.Data;
 import io.restassured.response.Response;
+import io.restassured.specification.RequestSpecification;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -29,8 +30,11 @@ import static org.hamcrest.Matchers.notNullValue;
 class CardsApiTest extends ApiTest {
     @Test
     void shouldCreateCardWithExplicitFinancialState() {
-        // Given / When
-        Response response = gateway().body(Data.card()).post("/api/cards");
+        // Given
+        RequestSpecification request = gateway().body(Data.card());
+
+        // When
+        Response response = request.post("/api/cards");
 
         // Then
         response.then().statusCode(201).body("pan", matchesPattern("400000\\d{10}"), "id", notNullValue(),
@@ -56,8 +60,11 @@ class CardsApiTest extends ApiTest {
     @ParameterizedTest
     @ValueSource(strings = {"IVAN IVANOV", "ANNA-MARIA O'NEIL", "A. IVANOV"})
     void shouldAcceptAllowedCardholderCharacters(String name) {
-        // Given / When
-        Response response = gateway().body(Data.changed(Data.card(), "cardholderName", name)).post("/api/cards");
+        // Given
+        RequestSpecification request = gateway().body(Data.changed(Data.card(), "cardholderName", name));
+
+        // When
+        Response response = request.post("/api/cards");
 
         // Then
         response.then().statusCode(201).body("cardholderName", equalTo(name), "status", equalTo("ACTIVE"));
@@ -79,8 +86,11 @@ class CardsApiTest extends ApiTest {
 
     @Test
     void shouldRejectUnknownBin() {
-        // Given / When
-        Response response = gateway().body(Data.changed(Data.card(), "bin", "999999")).post("/api/cards");
+        // Given
+        RequestSpecification request = gateway().body(Data.changed(Data.card(), "bin", "999999"));
+
+        // When
+        Response response = request.post("/api/cards");
 
         // Then
         response.then().statusCode(404).body("serviceName", equalTo("card-management"), "error", equalTo("BinNotFoundException"));
@@ -91,8 +101,11 @@ class CardsApiTest extends ApiTest {
             "PATCH,1", "PATCH,400000123456789", "PATCH,40000012345678901", "PATCH,400000123456789X",
             "DELETE,1", "DELETE,400000123456789", "DELETE,40000012345678901", "DELETE,400000123456789X"})
     void shouldRejectInvalidPanInPath(String method, String pan) {
-        // Given / When
-        Response response = gateway().body(Map.of("status", "ACTIVE")).request(method, "/api/cards/" + pan);
+        // Given
+        RequestSpecification request = gateway().body(Map.of("status", "ACTIVE"));
+
+        // When
+        Response response = request.request(method, "/api/cards/" + pan);
 
         // Then
         response.then().statusCode(400).body("serviceName", equalTo("card-management"),
@@ -146,9 +159,11 @@ class CardsApiTest extends ApiTest {
     @ParameterizedTest
     @ValueSource(strings = {"GET", "PATCH", "DELETE"})
     void shouldReturn404ForMissingCard(String method) {
-        // Given / When
-        Response response = gateway().body(Map.of("status", "ACTIVE"))
-                .request(method, "/api/cards/" + Data.missingPan());
+        // Given
+        RequestSpecification request = gateway().body(Map.of("status", "ACTIVE"));
+
+        // When
+        Response response = request.request(method, "/api/cards/" + Data.missingPan());
 
         // Then
         response.then().statusCode(404).body("serviceName", equalTo("card-management"),
@@ -158,10 +173,13 @@ class CardsApiTest extends ApiTest {
     @ParameterizedTest
     @ValueSource(ints = {1, 2, 10000})
     void shouldGenerateRequestedNumberOfCards(int count) {
-        // Given / When
-        Response response = gateway().config(config().httpClient(httpClientConfig()
+        // Given
+        RequestSpecification request = gateway().config(config().httpClient(httpClientConfig()
                 .setParam("http.connection.timeout", 5000).setParam("http.socket.timeout", 180000)))
-                .body(Map.of("count", count, "bins", List.of("400000"))).post("/api/cards/generate");
+                .body(Map.of("count", count, "bins", List.of("400000")));
+
+        // When
+        Response response = request.post("/api/cards/generate");
 
         // Then
         response.then().statusCode(201).body("generated", equalTo(count), "cards", hasSize(count),
@@ -172,8 +190,11 @@ class CardsApiTest extends ApiTest {
 
     @Test
     void shouldRejectUnknownBinDuringGeneration() {
-        // Given / When
-        Response response = gateway().body(Map.of("count", 1, "bins", List.of("999999"))).post("/api/cards/generate");
+        // Given
+        RequestSpecification request = gateway().body(Map.of("count", 1, "bins", List.of("999999")));
+
+        // When
+        Response response = request.post("/api/cards/generate");
 
         // Then
         response.then().statusCode(404).body("serviceName", equalTo("card-management"),
@@ -183,9 +204,11 @@ class CardsApiTest extends ApiTest {
     @ParameterizedTest
     @ValueSource(ints = {-1, 0, 10001})
     void shouldRejectInvalidGenerationCount(int count) {
-        // Given / When
-        Response response = gateway().body(Map.of("count", count, "bins", List.of("400000")))
-                .post("/api/cards/generate");
+        // Given
+        RequestSpecification request = gateway().body(Map.of("count", count, "bins", List.of("400000")));
+
+        // When
+        Response response = request.post("/api/cards/generate");
 
         // Then
         response.then().statusCode(400).body("serviceName", equalTo("card-management"), "message", notNullValue());
@@ -207,8 +230,11 @@ class CardsApiTest extends ApiTest {
 
     @Test
     void shouldRejectBatchWithoutSelector() {
-        // Given / When
-        Response response = gateway().body(Map.of("status", "BLOCKED")).post("/api/cards/bulk-update");
+        // Given
+        RequestSpecification request = gateway().body(Map.of("status", "BLOCKED"));
+
+        // When
+        Response response = request.post("/api/cards/bulk-update");
 
         // Then
         response.then().statusCode(400).body("serviceName", equalTo("card-management"),
@@ -217,9 +243,12 @@ class CardsApiTest extends ApiTest {
 
     @Test
     void shouldRejectBothBulkSelectors() {
-        // Given / When
-        Response response = gateway().body(Map.of("status", "BLOCKED", "bins", List.of("400000"),
-                "pans", List.of(Data.missingPan()))).post("/api/cards/bulk-update");
+        // Given
+        RequestSpecification request = gateway().body(Map.of("status", "BLOCKED", "bins", List.of("400000"),
+                "pans", List.of(Data.missingPan())));
+
+        // When
+        Response response = request.post("/api/cards/bulk-update");
 
         // Then
         response.then().statusCode(400).body("serviceName", equalTo("card-management"),
@@ -229,9 +258,11 @@ class CardsApiTest extends ApiTest {
     @ParameterizedTest
     @MethodSource("invalidGenerationBins")
     void shouldRejectInvalidGenerationBinList(Object bins) {
-        // Given / When
-        Response response = gateway().body(Data.changed(Map.of("count", 1, "bins", List.of("400000")), "bins", bins))
-                .post("/api/cards/generate");
+        // Given
+        RequestSpecification request = gateway().body(Data.changed(Map.of("count", 1, "bins", List.of("400000")), "bins", bins));
+
+        // When
+        Response response = request.post("/api/cards/generate");
 
         // Then
         response.then().statusCode(400).body("serviceName", equalTo("card-management"), "message", notNullValue());
@@ -288,8 +319,10 @@ class CardsApiTest extends ApiTest {
 
     static Stream<Arguments> invalidBulkFields() {
         return Stream.of(Arguments.of("status", null), Arguments.of("pans", List.of("123")),
+                Arguments.of("pans", List.of("400000123456789")),
+                Arguments.of("pans", List.of("40000012345678901")),
                 Arguments.of("pans", List.of("400000123456789X")), Arguments.of("bins", List.of("40000")),
-                Arguments.of("bins", List.of("40000X")));
+                Arguments.of("bins", List.of("4000000")), Arguments.of("bins", List.of("40000X")));
     }
 
     static Stream<Arguments> invalidCreateFields() {

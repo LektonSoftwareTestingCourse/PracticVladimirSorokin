@@ -4,6 +4,7 @@ import com.processing.api.support.Api;
 import com.processing.api.support.ApiTest;
 import com.processing.api.support.Data;
 import io.restassured.response.Response;
+import io.restassured.specification.RequestSpecification;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -14,6 +15,7 @@ import java.util.Map;
 import static com.processing.api.support.Api.gateway;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.notNullValue;
 
 // Источники: CardManagementClientImpl.onStatus; AuthControllerImpl; AuthorizationClient; DownstreamErrorFilter.
@@ -74,6 +76,44 @@ class FaultApiTest extends ApiTest {
         response.then().statusCode(503).body("serviceName", equalTo("terminal-simulator"), "error", equalTo("Resource access"));
     }
 
+    @Test
+    void shouldReturn502ForContinuousCardListFailure() {
+        // Given
+        stub("GET", "/cms/api/cards?status=ACTIVE&limit=10000", 500, Map.of("error", "injected CMS failure"));
+        Map<String, Object> request = Map.of("tps", 1, "transactionType", "NORMAL");
+
+        // When
+        try {
+            Response response = gateway().body(request).post("/api/simulator/terminal/start-continuous");
+
+            // Then
+            response.then().statusCode(502).body("serviceName", equalTo("terminal-simulator"),
+                    "message", containsString("500"));
+        } finally {
+            gateway().post("/api/simulator/terminal/stop").then().statusCode(200);
+        }
+    }
+
+    @Test
+    void shouldReturn503ForContinuousCardListConnectionFailure() {
+        // Given
+        given().spec(Api.FAULTS).body(List.of(Map.of("method", "GET",
+                "path", "/cms/api/cards?status=ACTIVE&limit=10000", "disconnect", true)))
+                .post("/__rules").then().statusCode(200).body("updated", equalTo(true));
+        Map<String, Object> request = Map.of("tps", 1, "transactionType", "NORMAL");
+
+        // When
+        try {
+            Response response = gateway().body(request).post("/api/simulator/terminal/start-continuous");
+
+            // Then
+            response.then().statusCode(503).body("serviceName", equalTo("terminal-simulator"),
+                    "error", equalTo("Resource access"));
+        } finally {
+            gateway().post("/api/simulator/terminal/stop").then().statusCode(200);
+        }
+    }
+
     @ParameterizedTest
     @CsvSource({"200,404", "500,502"})
     void shouldHandleMerchantCardListFailure(int upstreamStatus, int expectedHttp) {
@@ -91,8 +131,11 @@ class FaultApiTest extends ApiTest {
 
     @Test
     void shouldRejectMalformedJsonAtSwitch() {
-        // Given / When
-        Response response = given().spec(Api.SWITCH).body("{").post("/api/internal/route");
+        // Given
+        RequestSpecification request = given().spec(Api.SWITCH).body("{");
+
+        // When
+        Response response = request.post("/api/internal/route");
 
         // Then
         response.then().statusCode(400).body("status", equalTo(400), "error", equalTo("Bad Request"),
@@ -169,7 +212,9 @@ class FaultApiTest extends ApiTest {
     @Test
     void shouldReturn422ForInsufficientFundsFromAuthorization() {
         // Given
-        String pan = createCard().path("pan");
+        Map<String, Object> card = Data.changed(Data.card(), "dailyLimit", 2000);
+        card.put("monthlyLimit", 3000);
+        String pan = createCard(card).path("pan");
 
         // When
         Response response = given().spec(Api.AUTH).body(Data.changed(Data.payment(pan), "amount", 1001))

@@ -1,143 +1,183 @@
 {
   "branch": "practice-5",
-  "completedAtUtc": "2026-11-20T06:22:22.9343773Z",
+  "completedAtUtc": "2026-12-03T20:15:45.0831492Z",
   "commands": [
     "pwsh -NoProfile -File ./scripts/run-api-tests.ps1"
   ],
-  "reportSession": "20261120-061513-d76bc0",
+  "reportSession": "20261203-200834-b63ea1",
   "finalRuns": [
     {
+      "result": {
+        "skipped": 0,
+        "errors": 0,
+        "tests": 495,
+        "failures": 0
+      },
       "name": "run-1",
-      "exitCode": 0,
-      "result": {
-        "skipped": 0,
-        "failures": 0,
-        "errors": 0,
-        "tests": 481
-      }
+      "exitCode": 0
     },
     {
+      "result": {
+        "skipped": 0,
+        "errors": 0,
+        "tests": 495,
+        "failures": 0
+      },
       "name": "run-2",
-      "exitCode": 0,
-      "result": {
-        "skipped": 0,
-        "failures": 0,
-        "errors": 0,
-        "tests": 481
-      }
+      "exitCode": 0
     },
     {
+      "result": {
+        "skipped": 0,
+        "errors": 0,
+        "tests": 495,
+        "failures": 0
+      },
       "name": "run-3",
-      "exitCode": 0,
-      "result": {
-        "skipped": 0,
-        "failures": 0,
-        "errors": 0,
-        "tests": 481
-      }
+      "exitCode": 0
     },
     {
+      "result": {
+        "skipped": 0,
+        "errors": 0,
+        "tests": 1,
+        "failures": 0
+      },
       "name": "publish-failure-rollback",
-      "exitCode": 0,
-      "result": {
-        "skipped": 0,
-        "failures": 0,
-        "errors": 0,
-        "tests": 1
-      }
+      "exitCode": 0
     },
     {
+      "result": {
+        "skipped": 0,
+        "errors": 0,
+        "tests": 1,
+        "failures": 0
+      },
       "name": "absence-after-recovery",
-      "exitCode": 0,
-      "result": {
-        "skipped": 0,
-        "failures": 0,
-        "errors": 0,
-        "tests": 1
-      }
+      "exitCode": 0
     },
     {
-      "name": "contract-defects",
+      "result": {
+        "skipped": 0,
+        "errors": 0,
+        "tests": 1,
+        "failures": 1
+      },
+      "name": "mutation-status",
+      "exitCode": 1
+    },
+    {
+      "result": {
+        "skipped": 0,
+        "errors": 0,
+        "tests": 1,
+        "failures": 1
+      },
+      "name": "mutation-balance",
+      "exitCode": 1
+    },
+    {
+      "result": {
+        "skipped": 0,
+        "errors": 0,
+        "tests": 1,
+        "failures": 1
+      },
+      "name": "mutation-dedup",
+      "exitCode": 1
+    },
+    {
+      "result": {
+        "skipped": 0,
+        "errors": 0,
+        "tests": 1,
+        "failures": 0
+      },
+      "name": "dedup-restored",
+      "exitCode": 0
+    },
+    {
       "knownFailuresVerified": true,
-      "exitCode": 1,
       "result": {
         "skipped": 0,
-        "failures": 19,
         "errors": 0,
-        "tests": 19
-      }
+        "tests": 26,
+        "failures": 26
+      },
+      "name": "contract-defects",
+      "exitCode": 1
     },
     {
+      "result": {
+        "skipped": 0,
+        "errors": 0,
+        "tests": 1,
+        "failures": 0
+      },
       "name": "database-prepare",
-      "exitCode": 0,
-      "result": {
-        "skipped": 0,
-        "failures": 0,
-        "errors": 0,
-        "tests": 1
-      }
+      "exitCode": 0
     },
     {
+      "result": {
+        "skipped": 0,
+        "errors": 0,
+        "tests": 11,
+        "failures": 0
+      },
       "name": "database-unavailable",
-      "exitCode": 0,
-      "result": {
-        "skipped": 0,
-        "failures": 0,
-        "errors": 0,
-        "tests": 11
-      }
+      "exitCode": 0
     },
     {
-      "name": "database-recovered",
-      "exitCode": 0,
       "result": {
         "skipped": 0,
-        "failures": 0,
         "errors": 0,
-        "tests": 1
-      }
+        "tests": 1,
+        "failures": 0
+      },
+      "name": "database-recovered",
+      "exitCode": 0
     }
   ],
   "mutations": [
     {
+      "result": {
+        "skipped": 0,
+        "errors": 0,
+        "tests": 1,
+        "failures": 1
+      },
       "name": "mutation-status",
-      "exitCode": 1,
-      "result": {
-        "skipped": 0,
-        "failures": 1,
-        "errors": 0,
-        "tests": 1
-      }
+      "exitCode": 1
     },
     {
+      "result": {
+        "skipped": 0,
+        "errors": 0,
+        "tests": 1,
+        "failures": 1
+      },
       "name": "mutation-balance",
-      "exitCode": 1,
-      "result": {
-        "skipped": 0,
-        "failures": 1,
-        "errors": 0,
-        "tests": 1
-      }
+      "exitCode": 1
     },
     {
+      "result": {
+        "skipped": 0,
+        "errors": 0,
+        "tests": 1,
+        "failures": 1
+      },
       "name": "mutation-dedup",
-      "exitCode": 1,
-      "result": {
-        "skipped": 0,
-        "failures": 1,
-        "errors": 0,
-        "tests": 1
-      }
+      "exitCode": 1
     },
     {
-      "name": "dedup-restored",
-      "exitCode": 0,
       "result": {
         "skipped": 0,
-        "failures": 0,
         "errors": 0,
-        "tests": 1
-      }
+        "tests": 1,
+        "failures": 0
+      },
+      "name": "dedup-restored",
+      "exitCode": 0
     }
   ],
   "contractAssertions": [
@@ -182,6 +222,14 @@
       "assertion": "1 expectation failed. Expected status code <400> but was <500>."
     },
     {
+      "test": "shouldAcceptCardOffsetBeyondIntegerRange(long)[1]",
+      "assertion": "1 expectation failed. Expected status code <200> but was <500>."
+    },
+    {
+      "test": "shouldAcceptCardOffsetBeyondIntegerRange(long)[2]",
+      "assertion": "1 expectation failed. Expected status code <200> but was <500>."
+    },
+    {
       "test": "shouldRejectMissingReserveAmountAsInputError",
       "assertion": "1 expectation failed. Expected status code <400> but was <500>."
     },
@@ -190,16 +238,36 @@
       "assertion": "1 expectation failed. Expected status code <200> but was <409>."
     },
     {
+      "test": "shouldReturnDocumentedTerminalCounters",
+      "assertion": "1 expectation failed. Expected status code <200> but was <500>."
+    },
+    {
       "test": "shouldReturn400ForMalformedCardJson",
       "assertion": "1 expectation failed. Expected status code <400> but was <500>."
     },
     {
+      "test": "shouldStartTerminalThroughDocumentedAsyncEndpoint",
+      "assertion": "1 expectation failed. Expected status code <202> but was <500>."
+    },
+    {
+      "test": "shouldCheckLimitsBeforeBalanceAsSpecified",
+      "assertion": "1 expectation failed. JSON path responseCode doesn't match. Expected: 61 Actual: 51"
+    },
+    {
       "test": "shouldReturnExpiryInDocumentedMmYyFormat",
-      "assertion": "1 expectation failed. JSON path expiryDate doesn't match. Expected: a string matching the pattern '(0[1-9]|1[0-2])\\d{2}' Actual: 2029-11"
+      "assertion": "1 expectation failed. JSON path expiryDate doesn't match. Expected: a string matching the pattern '(0[1-9]|1[0-2])\\d{2}' Actual: 2029-12"
     },
     {
       "test": "shouldExplainInvalidChartRange",
       "assertion": "1 expectation failed. JSON path message doesn't match. Expected: a string containing \"dateFrom must not be after dateTo\" Actual:"
+    },
+    {
+      "test": "shouldRestoreLimitAfterAuthorizationRollback(int, int)[1]",
+      "assertion": "1 expectation failed. JSON path responseCode doesn't match. Expected: 00 Actual: 61"
+    },
+    {
+      "test": "shouldRestoreLimitAfterAuthorizationRollback(int, int)[2]",
+      "assertion": "1 expectation failed. JSON path responseCode doesn't match. Expected: 00 Actual: 61"
     },
     {
       "test": "shouldReturnResponseMti0110",
@@ -219,10 +287,10 @@
     }
   ],
   "contractGuardChecks": {
-    "unexpectedSuccessRejected": true,
-    "reviewedCases": 19,
+    "reviewedCases": 26,
     "baselineAccepted": true,
-    "changedFailureRejected": true
+    "changedFailureRejected": true,
+    "unexpectedSuccessRejected": true
   },
   "preFixDatabaseResult": {
     "tests": 11,
@@ -249,26 +317,27 @@
     "scripts/run-api-tests.ps1": "af7376fb0e16a360faff2e6cd85fe8a38d829491d7df536b926f4dc74bc31075",
     "services/api-tests/compose.yaml": "06fa1a7a453e24b9f046fa36bbb3c5187ff8ade4174fedf008224768ec0f5b03",
     "services/api-tests/http_faults.py": "7a5785e073c1ce48ed14dca54b8a235f9fa4979015fbb08817d5d7884ef47e76",
-    "services/api-tests/known-contract-failures.json": "38e919586ef8688505a2d1840906a88aff4ab39d1ade3e3c89b359af04cb60b7",
+    "services/api-tests/known-contract-failures.json": "4439b3012fd958616e1e5aebeee91d64e7f37db89807b4bcc615940415f6cde1",
     "services/api-tests/pom.xml": "78ebd5a464c2eb5c7c0bc1e1ba2e0ef10b0200d20cc435dd2d247ad56bc76a1d",
-    "services/api-tests/src/test/java/com/processing/api/AuthorizationApiTest.java": "22ad7d0c513cb540dab85aa40a43af40f28b876131f37a2adacc17471f5cd3e3",
+    "services/api-tests/src/test/java/com/processing/api/AuthorizationApiTest.java": "5fa4139f9b7228b374233a5ccd0dcad7dbf1bf4e11dc733b62c5ec5d1ae5b281",
     "services/api-tests/src/test/java/com/processing/api/AuthorizationValidationApiTest.java": "a06618e828a04a8070722332dc1d7a2894676fa8c4b7dcd1a6f4d331d661e53b",
-    "services/api-tests/src/test/java/com/processing/api/BinLookupApiTest.java": "fc8f907a44987735f568f08585ee646c49c4e004fc4f3ef092700d11d2690e52",
-    "services/api-tests/src/test/java/com/processing/api/BrokerFailureApiTest.java": "72a967cd0dffe5a6612eacef71fb89caa309ce95b2e351b83b5a4d0dc8689116",
-    "services/api-tests/src/test/java/com/processing/api/CardFiltersApiTest.java": "289478a39cfb156b008aa0f98c7cc8ec3a441e2492978ae1aa042ca7cbfb0786",
-    "services/api-tests/src/test/java/com/processing/api/CardsApiTest.java": "124c3a58d0ac2b89bf389925cff871cd4889be9324cf313d45a82e0b052e102d",
-    "services/api-tests/src/test/java/com/processing/api/ContractDefectsTest.java": "a8fde0d75940ee521e2cf3070a7a58bcf29df684a7c59c83452e5af16157439d",
-    "services/api-tests/src/test/java/com/processing/api/DatabaseFailureApiTest.java": "e8c26d6726a082a842ed748f319be2b72b8410b5fb41a2af68e043bbe9a3a552",
-    "services/api-tests/src/test/java/com/processing/api/FaultApiTest.java": "c0b4128a142e727f9570bc51c33cea835845b6483b325432528c1c4d408f8141",
-    "services/api-tests/src/test/java/com/processing/api/GatewayApiTest.java": "accbedd345fe967957cf78afb995e748611f2ed9730f45660e2d7aba6cdb23ad",
-    "services/api-tests/src/test/java/com/processing/api/LoggerApiTest.java": "1a950bba2d3abc339cbae6de2c2a184428e45999d6126579ba17db4a32417082",
+    "services/api-tests/src/test/java/com/processing/api/BinLookupApiTest.java": "e3c77370a6a916c4879e82a22e7629f909ac5c2ceeabd9cc1096ca81728c4836",
+    "services/api-tests/src/test/java/com/processing/api/BrokerFailureApiTest.java": "066bdbd7393c51c4db9070260874f594ab8b032166205eded348f95a0eb996e5",
+    "services/api-tests/src/test/java/com/processing/api/CardFiltersApiTest.java": "d1675a836376c03ac415a6a4b0cc960ad41fe4c6e8724b2ef3a98bede305d262",
+    "services/api-tests/src/test/java/com/processing/api/CardsApiTest.java": "5eb49b487d59141eddf9490c8ac1fd7b2b7f9c052c04c15e78c33b0693b26fc4",
+    "services/api-tests/src/test/java/com/processing/api/ContractDefectsTest.java": "ea09e0b5063eed264458b623014c74a9839425648735e511e6ceeac0d0932b8f",
+    "services/api-tests/src/test/java/com/processing/api/DatabaseFailureApiTest.java": "c775fc4cf101968e250a97ec54a9a594dd980168ee6d87b0e916dff90a6e9ee7",
+    "services/api-tests/src/test/java/com/processing/api/FaultApiTest.java": "5a377d67644fb06ea0b8c1af4ce57779178d51f1555d623553204466b04922ec",
+    "services/api-tests/src/test/java/com/processing/api/GatewayApiTest.java": "8dccc310e6d187c319a682c491e1c8eb70622d0fc5779ffce1dad82d93e13583",
+    "services/api-tests/src/test/java/com/processing/api/LoggerApiTest.java": "e4429b0dbec815cb02c35cf23d61d6041730be1f9eb7a01c4fdb98695fc20ea3",
     "services/api-tests/src/test/java/com/processing/api/ReservationApiTest.java": "68934f2653f373cf50220977eb7ede3cbb8b7f269b1d956f3979a3a9c92c4f06",
-    "services/api-tests/src/test/java/com/processing/api/SearchApiTest.java": "f24560be79568dad4abb3bb4dc941977c0c8d259e7cc26879b167d9979a66831",
-    "services/api-tests/src/test/java/com/processing/api/SimulatorApiTest.java": "d9b44ab77fba3f802184f0924a2e4fc7611eb6f998a7d9839bf90426669c9691",
+    "services/api-tests/src/test/java/com/processing/api/SearchApiTest.java": "927bbd1f78b6fc27a97de8d953809dfac46f13d9cb535c37acae02649d2adc58",
+    "services/api-tests/src/test/java/com/processing/api/SimulatorApiTest.java": "1f12b70cffa9e8e3f33227c0120fb500f3d0c3cfd729ef49a91dbc57622f7379",
     "services/api-tests/src/test/java/com/processing/api/support/Api.java": "e58de2bb4d83c10edd800efc4f8edf3d3a19d8088aaac139287ee26258169cee",
-    "services/api-tests/src/test/java/com/processing/api/support/ApiTest.java": "1d7e03edf166cf0ba8f76679ded46f7d5a2fda8d52141fb3eed2c8d8825512eb",
+    "services/api-tests/src/test/java/com/processing/api/support/ApiTest.java": "fa77aaa7b1827300ef2d9026f7cd0a4c55093bdeb49dac9e9015e45bc0f3e3f0",
     "services/api-tests/src/test/java/com/processing/api/support/Data.java": "6eb604987a02ab0f34a8e6bb215d344c400da19d4c3ff2126645cc35a06c5965",
     "services/api-tests/src/test/resources/schemas/authorization.json": "d2afe9b2d5fc1dd4b85754fb59c2deafc5eb9287f8c68b654128e2300d1fd6ad",
+    "services/card-management/src/test/java/com/processing/cardmanagement/services/CardCreationRetryTest.java": "b06875785af873f3a3b8ddf89a4961913f6e28b80739cd15288b97a34e614cea",
     "services/transaction-logger/src/main/java/com/processing/transactionlogger/exception/GlobalExceptionHandler.java": "c70b3ac0730b285f6149f93b2c3ef34015c50a9ab57db6c715be08f933eb65fe"
   }
 }

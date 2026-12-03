@@ -74,5 +74,33 @@
   {
     "test": "shouldExplainInvalidChartRange",
     "failurePattern": "^1 expectation failed\\. JSON path message doesn't match\\. Expected: a string containing \"dateFrom must not be after dateTo\" Actual:$"
+  },
+  {
+    "test": "shouldRestoreLimitAfterAuthorizationRollback(int, int)[1]",
+    "failurePattern": "^1 expectation failed\\. JSON path responseCode doesn't match\\. Expected: 00 Actual: 61$"
+  },
+  {
+    "test": "shouldRestoreLimitAfterAuthorizationRollback(int, int)[2]",
+    "failurePattern": "^1 expectation failed\\. JSON path responseCode doesn't match\\. Expected: 00 Actual: 61$"
+  },
+  {
+    "test": "shouldStartTerminalThroughDocumentedAsyncEndpoint",
+    "failurePattern": "^1 expectation failed\\. Expected status code <202> but was <500>\\.$"
+  },
+  {
+    "test": "shouldReturnDocumentedTerminalCounters",
+    "failurePattern": "^1 expectation failed\\. Expected status code <200> but was <500>\\.$"
+  },
+  {
+    "test": "shouldAcceptCardOffsetBeyondIntegerRange(long)[1]",
+    "failurePattern": "^1 expectation failed\\. Expected status code <200> but was <500>\\.$"
+  },
+  {
+    "test": "shouldAcceptCardOffsetBeyondIntegerRange(long)[2]",
+    "failurePattern": "^1 expectation failed\\. Expected status code <200> but was <500>\\.$"
+  },
+  {
+    "test": "shouldCheckLimitsBeforeBalanceAsSpecified",
+    "failurePattern": "^1 expectation failed\\. JSON path responseCode doesn't match\\. Expected: 61 Actual: 51$"
   }
 ]
