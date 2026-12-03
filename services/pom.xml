@@ -33,10 +33,23 @@
         <!-- E2E require docker compose; enabled via -Pe2e-tests -->
         <skipE2eTests>true</skipE2eTests>
         <argLine></argLine>
+        <skipIntegrationTests>true</skipIntegrationTests>
+        <integration.reportSuffix>local</integration.reportSuffix>
     </properties>
 
 
     <profiles>
+        <profile>
+            <id>integration-tests</id>
+            <properties><skipIntegrationTests>false</skipIntegrationTests></properties>
+            <modules>
+                <module>common</module>
+                <module>card-management</module>
+                <module>authorization</module>
+                <module>transaction-logger</module>
+                <module>switch</module>
+            </modules>
+        </profile>
         <profile>
             <id>api-tests</id>
             <modules><module>api-tests</module></modules>
@@ -261,6 +274,25 @@
             </plugins>
         </pluginManagement>
         <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-failsafe-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <goals><goal>integration-test</goal><goal>verify</goal></goals>
+                    </execution>
+                </executions>
+                <configuration>
+                    <skipITs>${skipIntegrationTests}</skipITs>
+                    <failIfNoSpecifiedTests>false</failIfNoSpecifiedTests>
+                    <reportsDirectory>${project.build.directory}/failsafe-reports/${integration.reportSuffix}</reportsDirectory>
+                    <argLine>-Xmx384m -XX:ActiveProcessorCount=2 -XX:+EnableDynamicAgentLoading</argLine>
+                    <systemPropertyVariables>
+                        <integration.servicesDir>${project.basedir}/..</integration.servicesDir>
+                        <spring.amqp.deserialization.trust.all>true</spring.amqp.deserialization.trust.all>
+                    </systemPropertyVariables>
+                </configuration>
+            </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-checkstyle-plugin</artifactId>

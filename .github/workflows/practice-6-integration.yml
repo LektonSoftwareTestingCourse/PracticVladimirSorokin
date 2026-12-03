@@ -1,0 +1,42 @@
+name: Practice 6 integration tests
+
+on:
+  push:
+    branches: [practice-6, 'practice-6-*']
+  pull_request:
+    paths:
+      - services/**
+      - scripts/run-integration-tests.ps1
+      - .github/workflows/practice-6-integration.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: integration-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  integration-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Verify integration tests twice on the same runner
+        shell: pwsh
+        run: ./scripts/run-integration-tests.ps1
+      - name: Upload both runs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: practice-6-integration-results
+          path: |
+            services/*/target/failsafe-reports/
+            services/target/integration-results/
+          if-no-files-found: error

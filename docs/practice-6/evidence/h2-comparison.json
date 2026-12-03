@@ -1,0 +1,35 @@
+{
+  "engine": "H2 2.3.232",
+  "mode": "PostgreSQL",
+  "schema": "Hibernate create-drop, Flyway disabled",
+  "reportSha256": "29d820cac175a9117f670fa2151fd2fccecd02e976acc9dcab496d3b072cc092",
+  "tests": {
+    "total": 3,
+    "failures": 0,
+    "errors": 1,
+    "skipped": 0,
+    "cases": [
+      {
+        "test": "shouldReusePanOfDeletedCard",
+        "result": "ERROR",
+        "error": "com.processing.cardmanagement.exceptions.PanCollisionException"
+      },
+      {
+        "test": "shouldRejectDuplicateActivePanAndKeepOriginalCard",
+        "result": "PASS",
+        "error": null
+      },
+      {
+        "test": "shouldCreateAndFindCardWithoutChangingFields",
+        "result": "PASS",
+        "error": null
+      }
+    ]
+  },
+  "partialIndex": {
+    "sql": "CREATE UNIQUE INDEX uk_cards_pan ON cards (pan) WHERE cards.status != 'DELETED';",
+    "result": "Syntax error at WHERE",
+    "sqlState": "42000",
+    "errorCode": 42000
+  }
+}
