@@ -65,7 +65,7 @@
   },
   {
     "test": "shouldNameInvalidAuthorizationField",
-    "failurePattern": "^1 expectation failed\\. JSON path message doesn't match\\. Expected: a string containing \"amount\" Actual: null$"
+    "failurePattern": "^2\\ expectations\\ failed\\.\\ JSON\\ path\\ message\\ doesn't\\ match\\.\\ Expected:\\ a\\ string\\ containing\\ \"amount\"\\ Actual:\\ null\\ JSON\\ path\\ message\\ doesn't\\ match\\.\\ Expected:\\ a\\ string\\ matching\\ the\\ pattern\\ '\\(\\?is\\)\\.\\*\\(negative\\|greater\\ than\\|positive\\)\\.\\*'\\ Actual:\\ null$"
   },
   {
     "test": "shouldReturnDbUnavailableOutcomeInsteadOfUnhandledRollbackError",
@@ -102,5 +102,13 @@
   {
     "test": "shouldCheckLimitsBeforeBalanceAsSpecified",
     "failurePattern": "^1 expectation failed\\. JSON path responseCode doesn't match\\. Expected: 61 Actual: 51$"
+  },
+  {
+    "test": "shouldExplainInvalidBinQueryType(String, String)[1]",
+    "failurePattern": "^1 expectation failed\\. JSON path message doesn't match\\. Expected: a string containing \"delay\" Actual: null$"
+  },
+  {
+    "test": "shouldExplainInvalidBinQueryType(String, String)[2]",
+    "failurePattern": "^1 expectation failed\\. JSON path message doesn't match\\. Expected: a string containing \"fail\" Actual: null$"
   }
 ]

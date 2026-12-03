@@ -120,9 +120,11 @@ class CardFiltersApiTest extends ApiTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"limit,0", "limit,-1", "offset,-1", "bin,40000", "bin,4000000", "bin,40000X",
-            "issuerId,lower", "issuerId,ABCDEFGHIJK", "issuerId,''"})
-    void shouldRejectInvalidCardFilter(String field, String value) {
+    @CsvSource({"limit,0,must be greater than 0", "limit,-1,must be greater than 0", "offset,-1,negative",
+            "bin,40000,exactly 6 digits", "bin,4000000,exactly 6 digits", "bin,40000X,exactly 6 digits",
+            "issuerId,lower,must match", "issuerId,ABCDEFGHIJK,size must be between 1 and 10",
+            "issuerId,'',size must be between 1 and 10"})
+    void shouldRejectInvalidCardFilter(String field, String value, String rule) {
         // Given
         RequestSpecification request = gateway().queryParam(field, value);
 
@@ -130,7 +132,8 @@ class CardFiltersApiTest extends ApiTest {
         Response response = request.get("/api/cards");
 
         // Then
-        response.then().statusCode(400).body("serviceName", equalTo("card-management"), "message", containsString(field));
+        response.then().statusCode(400).body("serviceName", equalTo("card-management"),
+                "message", containsString(field), "message", containsString(rule));
     }
 
     @Test

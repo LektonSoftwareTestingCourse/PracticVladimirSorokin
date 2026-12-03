@@ -109,7 +109,7 @@ class CardsApiTest extends ApiTest {
 
         // Then
         response.then().statusCode(400).body("serviceName", equalTo("card-management"),
-                "message", containsString("16 digits"));
+                "message", containsString("pan"), "message", containsString("16 digits"));
     }
 
     @Test
@@ -127,8 +127,9 @@ class CardsApiTest extends ApiTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"dailyLimit,-1", "monthlyLimit,-1", "dailyLimit,2001"})
-    void shouldRejectInvalidPatchedLimits(String field, int value) {
+    @CsvSource({"dailyLimit,-1,negative", "monthlyLimit,-1,negative",
+            "dailyLimit,2001,larger than monthly limit"})
+    void shouldRejectInvalidPatchedLimits(String field, int value, String rule) {
         // Given
         String pan = createCard().path("pan");
 
@@ -136,7 +137,7 @@ class CardsApiTest extends ApiTest {
         Response response = gateway().body(Map.of(field, value)).patch("/api/cards/{pan}", pan);
 
         // Then
-        response.then().statusCode(400).body("serviceName", equalTo("card-management"), "message", notNullValue());
+        response.then().statusCode(400).body("serviceName", equalTo("card-management"), "message", containsString(rule));
         balance(pan, 1000);
     }
 
@@ -202,8 +203,9 @@ class CardsApiTest extends ApiTest {
     }
 
     @ParameterizedTest
-    @ValueSource(ints = {-1, 0, 10001})
-    void shouldRejectInvalidGenerationCount(int count) {
+    @CsvSource({"-1,must be greater than or equal to 1", "0,must be greater than or equal to 1",
+            "10001,exceeds maximum value: 10000"})
+    void shouldRejectInvalidGenerationCount(int count, String rule) {
         // Given
         RequestSpecification request = gateway().body(Map.of("count", count, "bins", List.of("400000")));
 
@@ -211,7 +213,7 @@ class CardsApiTest extends ApiTest {
         Response response = request.post("/api/cards/generate");
 
         // Then
-        response.then().statusCode(400).body("serviceName", equalTo("card-management"), "message", notNullValue());
+        response.then().statusCode(400).body("serviceName", equalTo("card-management"), "message", containsString(rule));
     }
 
     @Test
@@ -257,7 +259,7 @@ class CardsApiTest extends ApiTest {
 
     @ParameterizedTest
     @MethodSource("invalidGenerationBins")
-    void shouldRejectInvalidGenerationBinList(Object bins) {
+    void shouldRejectInvalidGenerationBinList(Object bins, String rule) {
         // Given
         RequestSpecification request = gateway().body(Data.changed(Map.of("count", 1, "bins", List.of("400000")), "bins", bins));
 
@@ -265,12 +267,12 @@ class CardsApiTest extends ApiTest {
         Response response = request.post("/api/cards/generate");
 
         // Then
-        response.then().statusCode(400).body("serviceName", equalTo("card-management"), "message", notNullValue());
+        response.then().statusCode(400).body("serviceName", equalTo("card-management"), "message", containsString(rule));
     }
 
     @ParameterizedTest
     @MethodSource("invalidBulkFields")
-    void shouldRejectInvalidBulkField(String field, Object value) {
+    void shouldRejectInvalidBulkField(String field, Object value, String rule) {
         // Given
         Map<String, Object> request = Data.bulkRequest(field, value);
 
@@ -278,12 +280,13 @@ class CardsApiTest extends ApiTest {
         Response response = gateway().body(request).post("/api/cards/bulk-update");
 
         // Then
-        response.then().statusCode(400).body("serviceName", equalTo("card-management"), "message", notNullValue());
+        response.then().statusCode(400).body("serviceName", equalTo("card-management"), "message", containsString(rule));
     }
 
     static Stream<Arguments> invalidGenerationBins() {
-        return Stream.of(Arguments.of((Object) null), Arguments.of(List.of()), Arguments.of(List.of("40000")),
-                Arguments.of(List.of("4000000")), Arguments.of(List.of("40000X")));
+        return Stream.of(Arguments.of(null, "must not be empty"), Arguments.of(List.of(), "must not be empty"),
+                Arguments.of(List.of("40000"), "exactly 6 digits"),
+                Arguments.of(List.of("4000000"), "exactly 6 digits"), Arguments.of(List.of("40000X"), "exactly 6 digits"));
     }
 
     @ParameterizedTest
@@ -318,11 +321,14 @@ class CardsApiTest extends ApiTest {
     }
 
     static Stream<Arguments> invalidBulkFields() {
-        return Stream.of(Arguments.of("status", null), Arguments.of("pans", List.of("123")),
-                Arguments.of("pans", List.of("400000123456789")),
-                Arguments.of("pans", List.of("40000012345678901")),
-                Arguments.of("pans", List.of("400000123456789X")), Arguments.of("bins", List.of("40000")),
-                Arguments.of("bins", List.of("4000000")), Arguments.of("bins", List.of("40000X")));
+        return Stream.of(Arguments.of("status", null, "must not be null"),
+                Arguments.of("pans", List.of("123"), "exactly 16 digits"),
+                Arguments.of("pans", List.of("400000123456789"), "exactly 16 digits"),
+                Arguments.of("pans", List.of("40000012345678901"), "exactly 16 digits"),
+                Arguments.of("pans", List.of("400000123456789X"), "exactly 16 digits"),
+                Arguments.of("bins", List.of("40000"), "exactly 6 digits"),
+                Arguments.of("bins", List.of("4000000"), "exactly 6 digits"),
+                Arguments.of("bins", List.of("40000X"), "exactly 6 digits"));
     }
 
     static Stream<Arguments> invalidCreateFields() {
@@ -333,8 +339,10 @@ class CardsApiTest extends ApiTest {
                 Arguments.of("cardholderName", null, "blank"), Arguments.of("cardholderName", " ", "blank"),
                 Arguments.of("cardholderName", "ivan", "uppercase"), Arguments.of("cardholderName", "ИВАН", "uppercase"),
                 Arguments.of("cardholderName", "IVAN1", "uppercase"),
-                Arguments.of("currencyCode", null, "blank"), Arguments.of("currencyCode", "", "blank|3|digits"),
-                Arguments.of("currencyCode", "64", "3"), Arguments.of("currencyCode", "6430", "3"),
+                Arguments.of("currencyCode", null, "blank"),
+                Arguments.of("currencyCode", "", "blank|exactly 3 symbols|digits"),
+                Arguments.of("currencyCode", "64", "exactly 3 symbols"),
+                Arguments.of("currencyCode", "6430", "exactly 3 symbols"),
                 Arguments.of("currencyCode", "ABC", "digits"),
                 Arguments.of("dailyLimit", -1, "negative"), Arguments.of("monthlyLimit", -1, "negative"));
     }

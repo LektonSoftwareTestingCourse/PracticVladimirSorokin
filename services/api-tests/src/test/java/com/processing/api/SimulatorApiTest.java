@@ -8,6 +8,7 @@ import io.restassured.specification.RequestSpecification;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -24,6 +25,7 @@ import static org.hamcrest.Matchers.greaterThanOrEqualTo;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.oneOf;
+import static org.hamcrest.Matchers.matchesPattern;
 
 // Источники: TerminalSimulatorController, TerminalRunRequest, SimulationController и их обработчики ошибок.
 class SimulatorApiTest extends ApiTest {
@@ -55,7 +57,7 @@ class SimulatorApiTest extends ApiTest {
 
     @ParameterizedTest
     @MethodSource("invalidTerminalFields")
-    void shouldRejectInvalidTerminalRunField(String field, Object value) {
+    void shouldRejectInvalidTerminalRunField(String field, Object value, String rule) {
         // Given
         Map<String, Object> request = Data.changed(Map.of("count", 1, "scenario", "normal", "tps", 1), field, value);
 
@@ -64,7 +66,8 @@ class SimulatorApiTest extends ApiTest {
 
         // Then
         response.then().statusCode(400).body("serviceName", equalTo("terminal-simulator"),
-                "message", org.hamcrest.Matchers.anyOf(containsString(field), containsString("TerminalScenario")));
+                "message", org.hamcrest.Matchers.anyOf(containsString(field), containsString("TerminalScenario")),
+                "message", matchesPattern("(?is).*" + rule + ".*"));
     }
 
     @Test
@@ -92,7 +95,7 @@ class SimulatorApiTest extends ApiTest {
 
     @ParameterizedTest
     @MethodSource("invalidContinuousFields")
-    void shouldValidateContinuousRequest(String field, Object value) {
+    void shouldValidateContinuousRequest(String field, Object value, String rule) {
         // Given
         RequestSpecification request = gateway().body(Data.changed(Map.of("tps", 1, "transactionType", "NORMAL"), field, value));
 
@@ -101,7 +104,8 @@ class SimulatorApiTest extends ApiTest {
 
         // Then
         response.then().statusCode(400).body("serviceName", equalTo("terminal-simulator"),
-                "message", org.hamcrest.Matchers.anyOf(containsString(field), containsString("TransactionType")));
+                "message", org.hamcrest.Matchers.anyOf(containsString(field), containsString("TransactionType")),
+                "message", matchesPattern("(?is).*" + rule + ".*"));
     }
 
     @ParameterizedTest
@@ -132,7 +136,7 @@ class SimulatorApiTest extends ApiTest {
 
     @ParameterizedTest
     @MethodSource("invalidMerchantFields")
-    void shouldRejectInvalidMerchantRunField(String field, Object value) {
+    void shouldRejectInvalidMerchantRunField(String field, Object value, String rule) {
         // Given
         RequestSpecification request = gateway()
                 .body(Data.changed(Map.of("count", 1, "scenario", "grocery", "tps", 1), field, value));
@@ -142,7 +146,8 @@ class SimulatorApiTest extends ApiTest {
 
         // Then
         response.then().statusCode(400).body("serviceName", equalTo("Merchant acquirer simulator"),
-                "message", org.hamcrest.Matchers.anyOf(containsString(field), containsString("ScenarioType")));
+                "message", org.hamcrest.Matchers.anyOf(containsString(field), containsString("ScenarioType")),
+                "message", matchesPattern("(?is).*" + rule + ".*"));
     }
 
     @Test
@@ -187,8 +192,9 @@ class SimulatorApiTest extends ApiTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"pan", "stan", "terminalId", "transmissionDateTime"})
-    void shouldValidateFeeRequiredFields(String field) {
+    @CsvSource({"pan,must not be blank", "stan,must not be blank", "terminalId,must not be blank",
+            "transmissionDateTime,must not be null"})
+    void shouldValidateFeeRequiredFields(String field, String rule) {
         // Given
         RequestSpecification request = gateway().body(Data.changed(Data.payment(Data.missingPan()), field, null));
 
@@ -197,7 +203,7 @@ class SimulatorApiTest extends ApiTest {
 
         // Then
         response.then().statusCode(400).body("serviceName", equalTo("Merchant acquirer simulator"),
-                "message", containsString(field));
+                "message", containsString(field), "message", containsString(rule));
     }
 
     @ParameterizedTest
@@ -225,17 +231,26 @@ class SimulatorApiTest extends ApiTest {
     }
 
     static Stream<Arguments> invalidTerminalFields() {
-        return Stream.of(Arguments.of("count", 0), Arguments.of("count", -1), Arguments.of("tps", 0),
-                Arguments.of("tps", -1), Arguments.of("scenario", null), Arguments.of("scenario", "UNKNOWN"));
+        return Stream.of(Arguments.of("count", 0, "greater than or equal to 1"),
+                Arguments.of("count", -1, "greater than or equal to 1"),
+                Arguments.of("tps", 0, "greater than or equal to 1"),
+                Arguments.of("tps", -1, "greater than or equal to 1"),
+                Arguments.of("scenario", null, "must not be null"),
+                Arguments.of("scenario", "UNKNOWN", "not one of the values accepted"));
     }
 
     static Stream<Arguments> invalidContinuousFields() {
-        return Stream.of(Arguments.of("tps", 0), Arguments.of("tps", -1), Arguments.of("transactionType", null),
-                Arguments.of("transactionType", "UNKNOWN"));
+        return Stream.of(Arguments.of("tps", 0, "greater than or equal to 1"),
+                Arguments.of("tps", -1, "greater than or equal to 1"),
+                Arguments.of("transactionType", null, "must not be null"),
+                Arguments.of("transactionType", "UNKNOWN", "not one of the values accepted"));
     }
 
     static Stream<Arguments> invalidMerchantFields() {
-        return Stream.of(Arguments.of("count", 0), Arguments.of("count", -1), Arguments.of("tps", 0),
-                Arguments.of("tps", -1), Arguments.of("scenario", null), Arguments.of("scenario", "UNKNOWN"));
+        return Stream.of(Arguments.of("count", 0, "greater than or equal to 1"),
+                Arguments.of("count", -1, "greater than or equal to 1"),
+                Arguments.of("tps", 0, "tps must be >= 1"), Arguments.of("tps", -1, "tps must be >= 1"),
+                Arguments.of("scenario", null, "Scenario is required"),
+                Arguments.of("scenario", "UNKNOWN", "not one of the values accepted"));
     }
 }

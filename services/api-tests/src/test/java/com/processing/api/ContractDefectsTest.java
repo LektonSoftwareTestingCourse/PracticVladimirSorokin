@@ -31,6 +31,20 @@ import static org.hamcrest.Matchers.oneOf;
 // Проверки исходного контракта. Запускаются отдельно; красные результаты сохраняются в отчёт, не скрываются @Disabled.
 @Tag("contract-defect")
 class ContractDefectsTest extends ApiTest {
+    @ParameterizedTest
+    @CsvSource({"delay,int", "fail,boolean"})
+    void shouldExplainInvalidBinQueryType(String field, String type) {
+        // Given: требование практики — диагностика поля и нарушенного правила.
+        RequestSpecification request = given().spec(Api.BINS).queryParam(field, "wrong");
+
+        // When
+        Response response = request.get("/api/bin/400000");
+
+        // Then
+        response.then().statusCode(400).body("message", containsString(field))
+                .body("message", containsString(type));
+    }
+
     @Test
     void shouldStartTerminalThroughDocumentedAsyncEndpoint() {
         // Given: docs/api/openapi.yaml, startTerminalSimulator.
@@ -139,13 +153,15 @@ class ContractDefectsTest extends ApiTest {
         Response response = request.post("/api/cards/generate");
 
         // Then
-        response.then().statusCode(400).body("message", containsString("bins"));
+        response.then().statusCode(400).body("message", containsString("bins"),
+                "message", containsString("must not be empty"));
     }
 
     @ParameterizedTest
     @CsvSource({"status,UNKNOWN", "startDate,yesterday", "endDate,yesterday"})
     void shouldRejectMalformedCardFilterWith400(String field, String value) {
         // Given: невалидные query-параметры CardController должны давать 400.
+        String type = Map.of("status", "CardModelStatus", "startDate", "Instant", "endDate", "Instant").get(field);
         RequestSpecification request = given().spec(Api.CARDS).queryParam(field, value);
 
         // When
@@ -153,20 +169,23 @@ class ContractDefectsTest extends ApiTest {
 
         // Then
         response.then().statusCode(400).body("serviceName", equalTo("card-management"),
-                "message", containsString(field));
+                "message", containsString(field), "message", containsString(type));
     }
 
     @ParameterizedTest
     @CsvSource({"currencyCode,ABC", "terminalType,UNKNOWN", "stan,ABCDEF", "processingCode,ABCDEF"})
     void shouldRejectDocumentedFieldFormatViolation(String field, String value) {
         // Given: числовые коды и перечисление terminalType из docs/api-spec.md и tz/02-gateway.md.
+        String rule = Map.of("currencyCode", "digits", "stan", "digits", "processingCode", "digits",
+                "terminalType", "POS|ATM|ECOM").get(field);
         String pan = createCard().path("pan");
 
         // When
         Response response = gateway().body(Data.changed(Data.payment(pan), field, value)).post("/api/transactions");
 
         // Then
-        response.then().statusCode(400).body("message", containsString(field));
+        response.then().statusCode(400).body("message", containsString(field),
+                "message", matchesPattern("(?is).*(" + rule + ").*"));
     }
 
     @Test
@@ -215,7 +234,8 @@ class ContractDefectsTest extends ApiTest {
                 .post("/api/cards/{pan}/reserve", pan);
 
         // Then
-        response.then().statusCode(400).body("serviceName", equalTo("card-management"), "message", containsString("amount"));
+        response.then().statusCode(400).body("serviceName", equalTo("card-management"),
+                "message", containsString("amount"), "message", containsString("null"));
     }
 
     @Test
@@ -231,7 +251,8 @@ class ContractDefectsTest extends ApiTest {
                 .post("/api/cards/{pan}/rollback", pan);
 
         // Then
-        response.then().statusCode(400).body("serviceName", equalTo("card-management"), "message", containsString("amount"));
+        response.then().statusCode(400).body("serviceName", equalTo("card-management"),
+                "message", containsString("amount"), "message", matchesPattern("(?is).*(reserv|exceed|greater).*"));
         balance(pan, 900);
     }
 
@@ -244,7 +265,8 @@ class ContractDefectsTest extends ApiTest {
         Response response = given().spec(Api.AUTH).body(request).post("/api/internal/authorize");
 
         // Then
-        response.then().statusCode(400).body("message", containsString("amount"));
+        response.then().statusCode(400).body("message", containsString("amount"),
+                "message", matchesPattern("(?is).*(negative|greater than|positive).*"));
     }
 
     @Test
@@ -257,7 +279,7 @@ class ContractDefectsTest extends ApiTest {
                 .post("/api/internal/authorize");
 
         // Then
-        response.then().statusCode(400).body("message", containsString("amount"));
+        response.then().statusCode(400).body("message", containsString("amount"), "message", containsString("greater than 0"));
     }
 
     @Test

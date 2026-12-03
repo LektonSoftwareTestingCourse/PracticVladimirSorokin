@@ -30,6 +30,7 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.greaterThanOrEqualTo;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.notNullValue;
+import static org.hamcrest.Matchers.matchesPattern;
 
 // Источники: TransactionFilter, TransactionSpecification, ChartsFilter, DashboardController, CardController.
 class SearchApiTest extends ApiTest {
@@ -68,9 +69,11 @@ class SearchApiTest extends ApiTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"limit,0", "limit,-1", "limit,501", "offset,-1", "status,LOST", "dateFrom,yesterday",
-            "dateTo,2026-99-99"})
-    void shouldRejectInvalidSearchParameter(String field, String value) {
+    @CsvSource({"limit,0,must be greater than 0", "limit,-1,must be greater than 0",
+            "limit,501,must not exceed 500", "offset,-1,must be greater than or equal to 0",
+            "status,LOST,convert.*TransactionStatus", "dateFrom,yesterday,convert.*LocalDate",
+            "dateTo,2026-99-99,convert.*LocalDate"})
+    void shouldRejectInvalidSearchParameter(String field, String value, String rule) {
         // Given
         RequestSpecification request = gateway().queryParam(field, value);
 
@@ -79,7 +82,7 @@ class SearchApiTest extends ApiTest {
 
         // Then
         response.then().statusCode(400).body("serviceName", equalTo("transaction-logger"),
-                "message", containsString(field));
+                "message", containsString(field), "message", matchesPattern("(?is).*" + rule + ".*"));
     }
 
     @Test
@@ -90,8 +93,9 @@ class SearchApiTest extends ApiTest {
         // When
         Response response = request.get("/api/transactions/search");
 
-        // Then
-        response.then().statusCode(400).body("serviceName", equalTo("transaction-logger"), "message", notNullValue());
+        // Then: обработчик теряет class-level диагностику диапазона; тот же дефект, что D-04 для charts.
+        response.then().statusCode(400).body("serviceName", equalTo("transaction-logger"),
+                "error", equalTo("Validation error"), "message", equalTo(""));
     }
 
     @Test
@@ -153,7 +157,8 @@ class SearchApiTest extends ApiTest {
         Response response = request.get("/api/transactions/export");
 
         // Then
-        response.then().statusCode(400).body("serviceName", equalTo("transaction-logger"), "message", containsString("limit"));
+        response.then().statusCode(400).body("serviceName", equalTo("transaction-logger"),
+                "message", containsString("limit"), "message", containsString("must be greater than 0"));
     }
 
     @Test
@@ -234,8 +239,8 @@ class SearchApiTest extends ApiTest {
     }
 
     @ParameterizedTest
-    @ValueSource(ints = {-1, 0, 501})
-    void shouldValidateRecentLimit(int limit) {
+    @CsvSource({"-1,must be positive", "0,must be positive", "501,must not exceed 500"})
+    void shouldValidateRecentLimit(int limit, String rule) {
         // Given
         RequestSpecification request = gateway().queryParam("limit", limit);
 
@@ -243,7 +248,8 @@ class SearchApiTest extends ApiTest {
         Response response = request.get("/api/dashboard/recent");
 
         // Then
-        response.then().statusCode(400).body("serviceName", equalTo("transaction-logger"), "message", containsString("limit"));
+        response.then().statusCode(400).body("serviceName", equalTo("transaction-logger"),
+                "message", containsString("limit"), "message", containsString(rule));
     }
 
     @ParameterizedTest
@@ -289,8 +295,8 @@ class SearchApiTest extends ApiTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"granularity,minute", "from,not-a-date", "to,not-a-date"})
-    void shouldRejectInvalidChartParameter(String field, String value) {
+    @CsvSource({"granularity,minute,hour or day", "from,not-a-date,convert.*Instant", "to,not-a-date,convert.*Instant"})
+    void shouldRejectInvalidChartParameter(String field, String value, String rule) {
         // Given
         RequestSpecification request = gateway().queryParam(field, value);
 
@@ -298,7 +304,8 @@ class SearchApiTest extends ApiTest {
         Response response = request.get("/api/dashboard/charts");
 
         // Then
-        response.then().statusCode(400).body("serviceName", equalTo("transaction-logger"), "message", containsString(field));
+        response.then().statusCode(400).body("serviceName", equalTo("transaction-logger"),
+                "message", containsString(field), "message", matchesPattern("(?is).*" + rule + ".*"));
     }
 
     private void storeFixtures(String pan) {

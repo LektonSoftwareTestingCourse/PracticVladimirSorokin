@@ -95,7 +95,7 @@ class LoggerApiTest extends ApiTest {
 
     @ParameterizedTest(name = "{0}={1}")
     @MethodSource("invalidFields")
-    void shouldRejectInvalidMessageField(String field, Object value) {
+    void shouldRejectInvalidMessageField(String field, Object value, String rule) {
         // Given
         Map<String, Object> message = Data.changed(Data.transaction(Data.missingPan()), field, value);
 
@@ -104,7 +104,8 @@ class LoggerApiTest extends ApiTest {
 
         // Then
         response.then().statusCode(400).body("serviceName", equalTo("transaction-logger"),
-                "error", equalTo("Validation error"), "message", containsString(field), "retryAfterMs", equalTo("0"));
+                "error", equalTo("Validation error"), "message", containsString(field),
+                "message", containsString(rule), "retryAfterMs", equalTo("0"));
     }
 
     @ParameterizedTest
@@ -135,26 +136,40 @@ class LoggerApiTest extends ApiTest {
     }
 
     static Stream<Arguments> invalidFields() {
-        Stream<Arguments> required = Stream.of("id", "mti", "stan", "pan", "processingCode", "amount", "currencyCode",
-                "terminalId", "merchantId", "mcc", "acquirerId", "status", "transmissionDateTime", "createdAt")
-                .map(field -> Arguments.of(field, null));
+        Stream<Arguments> required = Stream.concat(
+                Stream.of("id", "amount", "status", "transmissionDateTime", "createdAt")
+                        .map(field -> Arguments.of(field, null, "must not be null")),
+                Stream.of("mti", "stan", "pan", "processingCode", "currencyCode", "terminalId", "merchantId", "mcc", "acquirerId")
+                        .map(field -> Arguments.of(field, null, "must not be blank")));
         Stream<Arguments> blank = Stream.of("mti", "stan", "pan", "processingCode", "currencyCode", "terminalId",
-                "merchantId", "mcc", "acquirerId").flatMap(field -> Stream.of(Arguments.of(field, ""),
-                        Arguments.of(field, " ")));
+                "merchantId", "mcc", "acquirerId").flatMap(field -> Stream.of(
+                        Arguments.of(field, "", "must not be blank"), Arguments.of(field, " ", "must not be blank")));
         return Stream.concat(Stream.concat(required, blank), Stream.of(
-                Arguments.of("mti", "01000"), Arguments.of("stan", "12345"), Arguments.of("stan", "1234567"),
-                Arguments.of("stan", "ABCDEF"), Arguments.of("pan", "400000123456789"),
-                Arguments.of("pan", "40000012345678901"), Arguments.of("pan", "400000123456789X"),
-                Arguments.of("processingCode", "12345"), Arguments.of("processingCode", "1234567"),
-                Arguments.of("processingCode", "ABCDEF"), Arguments.of("amount", 0), Arguments.of("amount", -1),
-                Arguments.of("currencyCode", "64"), Arguments.of("currencyCode", "6430"),
-                Arguments.of("currencyCode", "ABC"), Arguments.of("terminalId", "123456789"),
-                Arguments.of("terminalType", "12345678901"), Arguments.of("merchantId", "1234567890123456"),
-                Arguments.of("mcc", "541"), Arguments.of("mcc", "54111"), Arguments.of("mcc", "ABCD"),
-                Arguments.of("acquirerId", "12345678901"), Arguments.of("issuerId", "12345678901"),
-                Arguments.of("rrn", "1234567890123"), Arguments.of("acquiringFee", -1),
-                Arguments.of("declineReason", "X".repeat(101)), Arguments.of("authCode", "1234567"),
-                Arguments.of("processingTimeMs", -1)));
+                Arguments.of("mti", "01000", "size must be between 0 and 4"),
+                Arguments.of("stan", "12345", "exactly 6 digits"), Arguments.of("stan", "1234567", "exactly 6 digits"),
+                Arguments.of("stan", "ABCDEF", "exactly 6 digits"),
+                Arguments.of("pan", "400000123456789", "exactly 16 digits"),
+                Arguments.of("pan", "40000012345678901", "exactly 16 digits"),
+                Arguments.of("pan", "400000123456789X", "exactly 16 digits"),
+                Arguments.of("processingCode", "12345", "exactly 6 digits"),
+                Arguments.of("processingCode", "1234567", "exactly 6 digits"),
+                Arguments.of("processingCode", "ABCDEF", "exactly 6 digits"),
+                Arguments.of("amount", 0, "must be greater than 0"), Arguments.of("amount", -1, "must be greater than 0"),
+                Arguments.of("currencyCode", "64", "exactly 3 digits"),
+                Arguments.of("currencyCode", "6430", "exactly 3 digits"),
+                Arguments.of("currencyCode", "ABC", "exactly 3 digits"),
+                Arguments.of("terminalId", "123456789", "size must be between 0 and 8"),
+                Arguments.of("terminalType", "12345678901", "size must be between 0 and 10"),
+                Arguments.of("merchantId", "1234567890123456", "size must be between 0 and 15"),
+                Arguments.of("mcc", "541", "exactly 4 digits"), Arguments.of("mcc", "54111", "exactly 4 digits"),
+                Arguments.of("mcc", "ABCD", "exactly 4 digits"),
+                Arguments.of("acquirerId", "12345678901", "size must be between 0 and 10"),
+                Arguments.of("issuerId", "12345678901", "size must be between 0 and 10"),
+                Arguments.of("rrn", "1234567890123", "size must be between 0 and 12"),
+                Arguments.of("acquiringFee", -1, "must be greater than or equal to 0"),
+                Arguments.of("declineReason", "X".repeat(101), "size must be between 0 and 100"),
+                Arguments.of("authCode", "1234567", "size must be between 0 and 6"),
+                Arguments.of("processingTimeMs", -1, "must be greater than or equal to 0")));
     }
 
     static Stream<Arguments> validBoundaries() {

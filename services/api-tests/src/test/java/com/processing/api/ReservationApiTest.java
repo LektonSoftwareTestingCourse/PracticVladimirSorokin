@@ -69,7 +69,8 @@ class ReservationApiTest extends ApiTest {
 
         // Then
         response.then().statusCode(400).body("serviceName", equalTo("card-management"),
-                "error", equalTo("ConstraintViolationException"), "message", containsString("pan"));
+                "error", equalTo("ConstraintViolationException"), "message", containsString("pan"),
+                "message", containsString("16 digits"));
         balance(pan, 1000);
     }
 
@@ -92,16 +93,17 @@ class ReservationApiTest extends ApiTest {
 
     static Stream<Arguments> invalidReservationFields() {
         Stream<Arguments> rrn = Stream.of("reserve", "rollback").flatMap(operation -> Stream.of(
-                Arguments.of(operation, "rrn", null, "blank"), Arguments.of(operation, "rrn", "", "blank|RRN"),
-                Arguments.of(operation, "rrn", " ", "blank|RRN"),
-                Arguments.of(operation, "rrn", "12345678901", "RRN"),
-                Arguments.of(operation, "rrn", "1234567890123", "RRN"),
-                Arguments.of(operation, "rrn", "ABCDEFGHIJKL", "RRN")));
+                Arguments.of(operation, "rrn", null, "blank"), Arguments.of(operation, "rrn", "", "blank|12 digits"),
+                Arguments.of(operation, "rrn", " ", "blank|12 digits"),
+                Arguments.of(operation, "rrn", "12345678901", "12 digits"),
+                Arguments.of(operation, "rrn", "1234567890123", "12 digits"),
+                Arguments.of(operation, "rrn", "ABCDEFGHIJKL", "12 digits")));
         return Stream.concat(rrn, Stream.of(Arguments.of("rollback", "pan", null, "blank"),
-                Arguments.of("rollback", "pan", "", "blank|PAN"), Arguments.of("rollback", "pan", " ", "blank|PAN"),
-                Arguments.of("rollback", "pan", "400000123456789", "PAN"),
-                Arguments.of("rollback", "pan", "40000012345678901", "PAN"),
-                Arguments.of("rollback", "pan", "400000123456789X", "PAN"),
+                Arguments.of("rollback", "pan", "", "blank|16 digits"),
+                Arguments.of("rollback", "pan", " ", "blank|16 digits"),
+                Arguments.of("rollback", "pan", "400000123456789", "16 digits"),
+                Arguments.of("rollback", "pan", "40000012345678901", "16 digits"),
+                Arguments.of("rollback", "pan", "400000123456789X", "16 digits"),
                 Arguments.of("rollback", "amount", null, "null")));
     }
 
