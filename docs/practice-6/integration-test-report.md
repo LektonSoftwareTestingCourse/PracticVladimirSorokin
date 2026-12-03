@@ -132,6 +132,8 @@ WireMock проверяет обращения к обоим внешним се
 
 Скрипт дважды вызывает `mvn verify` с профилем `integration-tests`.
 Профиль собирает JAR зависимых сервисов перед тестированием Switch.
+[Testcontainers 1.21.4](https://github.com/testcontainers/testcontainers-java/releases/tag/1.21.4)
+поддерживает Docker API 1.44, который принимает текущий runner GitHub Actions.
 Failsafe выполняет классы `*IT`; обычные профили сервисов пропускают интеграционные тесты.
 Лёгкая сборка Switch отдельно проверена с недоступным Docker: unit-тесты и `verify` проходят.
 
@@ -145,4 +147,4 @@ Checkstyle и проверки JaCoCo. [Сводка и хеши провере�
 
 В [workflow](../../.github/workflows/practice-6-integration.yml) job `integration-tests`
 вызывает тот же скрипт и загружает отчёты обоих прогонов в артефакт.
-GitHub Actions ещё не запускался: ветка пока не отправлена на GitHub.
+[Прогоны GitHub Actions](https://github.com/LektonSoftwareTestingCourse/PracticVladimirSorokin/actions/workflows/practice-6-integration.yml?query=branch%3Apractice-6).

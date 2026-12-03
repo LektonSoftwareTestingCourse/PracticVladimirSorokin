@@ -51,10 +51,10 @@ try {
         $results.Add(@{ name = $name; exitCode = $exitCode; result = $summary; classes = $classes.ToArray() })
         $expected = @('com.processing.cardmanagement.repositories.CardRepositoryIT',
             'com.processing.authorization.repositories.LimitUsageRepositoryIT', 'com.processing.integration.ProcessingChainIT')
-        if (Compare-Object ($expected | Sort-Object) ($classes | Sort-Object)) { throw "${name}: missing or unexpected IT class" }
         if ($exitCode -ne 0 -or $summary.tests -eq 0 -or $summary.failures -or $summary.errors -or $summary.skipped) {
-            throw "Integration tests failed: $name"
+            throw "Integration tests failed: $name (Maven exit $exitCode). See $output/$name.log"
         }
+        if (Compare-Object ($expected | Sort-Object) ($classes | Sort-Object)) { throw "${name}: missing or unexpected IT class" }
     }
     foreach ($inputFile in $inputs) {
         $current = (Get-FileHash -LiteralPath (Join-Path $repo $inputFile) -Algorithm SHA256).Hash.ToLowerInvariant()

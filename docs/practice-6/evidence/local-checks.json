@@ -1,4 +1,5 @@
 {
+  "session": "20261203-222433-20a5e8",
   "runs": [
     {
       "exitCode": 0,
@@ -31,20 +32,20 @@
       }
     }
   ],
-  "completedAtUtc": "2026-12-03T22:14:40.7997279Z",
-  "success": true,
-  "session": "20261203-221123-620546",
   "sourceSha256": {
-    "services/pom.xml": "f746c5cfbe7d6e3e6d8a1954aa9302e269a0c0a54d26e8fe51a8256281082110",
+    "services/pom.xml": "875b21fdf7dad79c465382dfa559c9238751c4930b608b7acea555f7f67fd779",
     "services/card-management/pom.xml": "fc482847e43b3112d757d194dd6cae8cc43d716746ffe176ebb6aaf567913cc9",
     "services/authorization/pom.xml": "4302f720a611cd62c8fa23965ac6df5f26c187ea6edca39a10782c5e984577e0",
     "services/switch/pom.xml": "94353c4bebcd12790597215559010da088f8954f1b879924ed23378ec2a4309b",
     "services/card-management/src/test/java/com/processing/cardmanagement/repositories/CardRepositoryIT.java": "3541d5d8a58459c67e0103e856bac30e24405d3c8c35d65711c5a619b02d6024",
     "services/authorization/src/test/java/com/processing/authorization/repositories/LimitUsageRepositoryIT.java": "562cedde174888e4a58c69c99773ed392bc57fa228cc27f73046eadaa3033dc2",
     "services/switch/src/test/java/com/processing/integration/ProcessingChainIT.java": "bf918cb15433bba3f8969c8e6720adcb3da8708de486acdc79c897ede49d08ff",
-    "scripts/run-integration-tests.ps1": "457659cc0616998aae2be5afb8771bd0a23d3555d47056148ce0d29ffb3e08eb",
+    "scripts/run-integration-tests.ps1": "fd78ef0f1883ce841ebe177b2af6822501d14189dc5a0ce17859d876f31d12b4",
     ".github/workflows/practice-6-integration.yml": "dc7ba54f4b6ed9c92d300966c0d930f5f7ea8c220d3147a74d6c6c0060994016"
   },
+  "completedAtUtc": "2026-12-03T22:28:06.2501761Z",
+  "success": true,
+  "testcontainersVersion": "1.21.4",
   "unitTestsPerRun": {
     "tests": 94,
     "failures": 0,
@@ -52,7 +53,7 @@
     "skipped": 0
   },
   "unitVerifyWithoutDocker": {
-    "command": "mvn -B -ntp -f services/pom.xml -Pswitch clean verify",
+    "command": "mvn -B -ntp -f services/pom.xml -Pswitch verify",
     "dockerHost": "tcp://127.0.0.1:1",
     "exitCode": 0,
     "integrationTests": "skipped"
